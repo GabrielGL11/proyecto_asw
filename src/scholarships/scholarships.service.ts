@@ -6,7 +6,7 @@ import { UpdateScholarshipDto } from './dto/update-scholarship.dto.js';
 import { ScholarshipsQueryDto } from './dto/scholarships-query.dto.js';
 import { Scholarship } from './entities/scholarship.entity.js';
 import {
-    PG_FOREIGN_KEY_VIOLATION,
+    PG_REFERENCED_ROW_CODES,
     toConflictIfPgCode,
 } from '../common/db-errors.js';
 
@@ -94,7 +94,7 @@ import {
         } catch (error) {
             throw toConflictIfPgCode(
                 error,
-                PG_FOREIGN_KEY_VIOLATION,
+                PG_REFERENCED_ROW_CODES,
                 'No se puede eliminar: la beca tiene solicitudes asociadas',
             );
         }

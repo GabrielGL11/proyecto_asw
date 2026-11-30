@@ -6,7 +6,7 @@ import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
 import { StudentsQueryDto } from './dto/students-query.dto.js';
 import {
-    PG_FOREIGN_KEY_VIOLATION,
+    PG_REFERENCED_ROW_CODES,
     PG_UNIQUE_VIOLATION,
     toConflictIfPgCode,
 } from '../common/db-errors.js';
@@ -120,7 +120,7 @@ export class StudentsService {
         } catch (error) {
             throw toConflictIfPgCode(
                 error,
-                PG_FOREIGN_KEY_VIOLATION,
+                PG_REFERENCED_ROW_CODES,
                 'No se puede eliminar: el estudiante tiene solicitudes asociadas',
             );
         }

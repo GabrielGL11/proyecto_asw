@@ -2,7 +2,8 @@ import { ConflictException } from '@nestjs/common';
 
 /** Códigos de error de PostgreSQL */
 export const PG_UNIQUE_VIOLATION = '23505';
-export const PG_FOREIGN_KEY_VIOLATION = '23503';
+// PostgreSQL puede informar foreign_key_violation o restrict_violation al borrar.
+export const PG_REFERENCED_ROW_CODES = ['23503', '23001'] as const;
 
 /** Obtiene el código SQLSTATE de un error de TypeORM/pg (si lo tiene). */
 export function getPgErrorCode(error: unknown): string | undefined {
@@ -17,10 +18,12 @@ export function getPgErrorCode(error: unknown): string | undefined {
  */
 export function toConflictIfPgCode(
   error: unknown,
-  pgCode: string,
+  pgCode: string | readonly string[],
   message: string,
 ): unknown {
-  return getPgErrorCode(error) === pgCode
+  const codes = typeof pgCode === 'string' ? [pgCode] : pgCode;
+  const code = getPgErrorCode(error);
+  return code !== undefined && codes.includes(code)
     ? new ConflictException(message)
     : error;
 }

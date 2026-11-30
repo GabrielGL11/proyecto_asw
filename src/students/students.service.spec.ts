@@ -1,4 +1,4 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
@@ -233,9 +233,9 @@ describe('StudentsService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('should throw ConflictException when deleting a student with applications', async () => {
+  it.each(['23503', '23001'])('should throw ConflictException for %s when deleting a student with applications', async (code) => {
     jest.mocked(repository.remove).mockRejectedValueOnce(
-      Object.assign(new Error('foreign key violation'), { code: '23503' }),
+      Object.assign(new Error('foreign key violation'), { code }),
     );
 
     await expect(service.remove(1)).rejects.toThrow(ConflictException);
