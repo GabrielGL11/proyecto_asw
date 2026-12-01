@@ -1,13 +1,5 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import {
-  APPLICATION_REPOSITORY,
-  type ApplicationRepository,
-} from '../domain/application.repository.js';
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { APPLICATION_REPOSITORY, type ApplicationRepository } from '../domain/application.repository.js';
 import type { UpdateApplicationDto } from '../dto/update-application.dto.js';
 import type { AuthenticatedUser } from '../../auth/authenticated-user.interface.js';
 import { UserRole } from '../../users/user-role.enum.js';
