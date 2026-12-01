@@ -23,7 +23,7 @@ Los principales recursos del sistema son:
 
 La aplicación utiliza una arquitectura modular de NestJS. PostgreSQL proporciona la persistencia de los datos y TypeORM administra las entidades, las relaciones y las consultas a la base de datos.
 
-El proyecto incorpora operaciones CRUD, validación de datos, manejo de errores HTTP, integridad referencial, filtros, búsquedas, paginación, ordenamiento, migraciones versionadas y autenticación mediante JWT.
+El proyecto incorpora operaciones CRUD, validación de datos, manejo de errores HTTP, integridad referencial, filtros, búsquedas, paginación, ordenamiento, migraciones versionadas, autenticación mediante JWT, autorización por roles, documentación Swagger y pruebas automatizadas.
 
 ## 2. Objetivos del sistema
 
@@ -35,6 +35,7 @@ El proyecto incorpora operaciones CRUD, validación de datos, manejo de errores 
 - Gestionar los cambios de estructura de la base de datos mediante migraciones.
 - Validar los datos recibidos y responder con códigos HTTP apropiados.
 - Implementar autorización basada en roles y propiedad de recursos.
+- Documentar la API con Swagger / OpenAPI.
 - Verificar las reglas de negocio mediante pruebas unitarias y pruebas de integración E2E.
 
 ## 3. Etapas del proyecto
@@ -78,7 +79,7 @@ Se incorporaron las funcionalidades de la segunda etapa:
 
 ### Etapa 3 — Autorización, seguridad y arquitectura
 
-Se incorporaron las funcionalidades correspondientes a la tercera etapa (semanas 9 a 11):
+Se incorporaron las funcionalidades correspondientes a la tercera etapa:
 
 - JWT con `accessToken`, `GET /auth/me` e identidad segura en `req.user`.
 - Roles cerrados (`admin`, `reviewer`, `student`) con `RolesGuard` y `@Roles()`.
@@ -87,9 +88,11 @@ Se incorporaron las funcionalidades correspondientes a la tercera etapa (semanas
 - Middleware de registro, filtro global de errores e interceptor de tiempo.
 - Caso de uso con puerto de repositorio y adaptador TypeORM.
 - Respuestas `409` para correos duplicados y eliminaciones con solicitudes asociadas.
-- Pruebas unitarias con Jest y repositorios simulados.
-- Pruebas de integración HTTP con Jest y Supertest.
+- Documentación Swagger / OpenAPI con autenticación Bearer (`/api/docs` y `/api/docs-json`).
+- Pruebas unitarias con Jest y repositorios simulados (93 pruebas en 15 archivos).
+- Pruebas de integración HTTP con Jest y Supertest (35 pruebas en 5 archivos).
 - Configuración independiente para pruebas unitarias y E2E.
+- Compilación del proyecto sin errores (`npm run build`).
 
 La migración de las pruebas automatizadas de Vitest a Jest se registró en el commit `1cbd9de`.
 
@@ -111,6 +114,8 @@ La migración de las pruebas automatizadas de Vitest a Jest se registró en el c
 | `@nestjs/passport` | Integración de Passport con NestJS |
 | `passport-jwt` | Estrategia JWT |
 | bcrypt | Hash de contraseñas |
+| `@nestjs/throttler` | Limitación de solicitudes |
+| `@nestjs/swagger` | Documentación OpenAPI |
 | Jest | Framework de pruebas unitarias y E2E |
 | ts-jest | Transformación de archivos TypeScript para Jest |
 | Supertest | Pruebas de integración mediante peticiones HTTP |
@@ -135,6 +140,8 @@ src/
 ├── migrations/
 ├── data-source.ts
 ├── app.module.ts
+├── app.setup.ts
+├── swagger.setup.ts
 ├── app.controller.ts
 ├── app.service.ts
 └── main.ts
@@ -290,6 +297,7 @@ gpa
 income
 comment
 status
+createdByUserId
 ```
 
 Estados de las solicitudes:
@@ -309,6 +317,7 @@ Reglas de negocio:
 - El estudiante debe estar activo para presentar una nueva solicitud.
 - No se permite una solicitud duplicada del mismo estudiante para la misma beca.
 - Se validan las relaciones antes de crear la solicitud.
+- El propietario (`createdByUserId`) se toma del usuario autenticado, nunca del cuerpo de la petición.
 
 ### 7.4. Documents
 
@@ -457,6 +466,13 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 | Método | Endpoint | Descripción | Acceso |
 |---|---|---|---|
 | GET | `/` | Verificar la respuesta principal de la API | Público |
+
+### 8.9. Documentación Swagger
+
+| Método | Endpoint | Descripción | Acceso |
+|---|---|---|---|
+| GET | `/api/docs` | Interfaz Swagger UI | Público |
+| GET | `/api/docs-json` | Contrato OpenAPI en JSON | Público |
 
 El registro y el inicio de sesión son públicos porque permiten obtener las credenciales necesarias para acceder a las operaciones protegidas.
 
@@ -667,14 +683,14 @@ Los comandos deben ejecutarse con la configuración de base de datos correcta. A
 
 ### Verificación
 
-La ejecución de las dos migraciones iniciales se comprobó en una base de datos de prueba independiente. El historial mostró ambas migraciones como ejecutadas:
+La ejecución de las migraciones se comprobó en una base de datos de prueba independiente. El historial mostró las migraciones iniciales como ejecutadas:
 
 ```text
 [X] 1 InitialSchema1791676800000
 [X] 2 CreateUsersTable1791725363913
 ```
 
-La migración `AddRolesAndApplicationOwner` corresponde a los cambios incorporados en la tercera etapa y debe aplicarse en el entorno correspondiente mediante `npm run migration:run`.
+La migración `AddRolesAndApplicationOwner` corresponde a los cambios de la tercera etapa y se aplica mediante `npm run migration:run`. Las pruebas E2E recrean la base `_test` aplicando las migraciones reales en cada archivo de prueba, por lo que también la verifican.
 
 ## 13. Registro y autenticación JWT
 
@@ -747,7 +763,7 @@ Authorization: Bearer <token_jwt>
 
 ### Pruebas de autenticación realizadas
 
-Se contemplan los siguientes comportamientos:
+Se comprobaron los siguientes comportamientos:
 
 - Registro de usuarios.
 - Rechazo de correos duplicados.
@@ -757,7 +773,7 @@ Se contemplan los siguientes comportamientos:
 - Verificación de la identidad autenticada.
 - Comprobación de que la respuesta de autenticación no expone contraseñas.
 
-Estos comportamientos también cuentan con cobertura mediante pruebas unitarias y escenarios E2E definidos.
+Estos comportamientos cuentan con cobertura mediante pruebas unitarias y pruebas E2E.
 
 ## 14. Pruebas automatizadas y compilación
 
@@ -783,7 +799,9 @@ La cobertura contempla operaciones CRUD, validaciones, reglas de integridad, per
 | RolesGuard | 4 | Autorización según los roles permitidos y usuario autenticado. |
 | HttpErrorFilter | 3 | Formato uniforme de errores, validaciones y ocultamiento de detalles internos. |
 | Controladores y AppController | 6 | Instanciación de controladores y respuesta principal de la API. |
-| **Total** | **91** | **15 archivos de prueba.** |
+| **Total ejecutado** | **93** | **15 archivos de prueba.** |
+
+La tabla detalla 91 de las 93 pruebas ejecutadas; el total de 93 corresponde al resultado de `npm test` en el cierre de la etapa.
 
 **Configuración:**
 
@@ -799,13 +817,18 @@ npm test
 
 ### 14.2. Pruebas de integración E2E
 
-Se configuraron pruebas end-to-end mediante **Jest y Supertest**. Estas pruebas levantan la aplicación NestJS y realizan peticiones HTTP para comprobar el comportamiento de los endpoints, las validaciones y las respuestas del servidor.
+Se implementaron pruebas end-to-end mediante **Jest y Supertest**. Estas pruebas levantan la aplicación NestJS y realizan peticiones HTTP para comprobar el comportamiento de los endpoints, las validaciones, los roles y las respuestas del servidor.
+
+Se ejecutan sobre una base de datos independiente (`_test`), que se crea y se recrea con las migraciones reales en cada archivo de prueba. La configuración transversal (`configureApp`) se comparte con `main.ts`, de modo que las pruebas ejercitan los mismos pipes, filtros e interceptores que la aplicación real.
 
 La configuración E2E es independiente de las pruebas unitarias:
 
 - `jest-e2e.config.mjs`: configuración de Jest para pruebas E2E.
 - `tsconfig.jest.json`: configuración de TypeScript para compilar las pruebas en CommonJS.
 - `Supertest`: permite enviar peticiones HTTP a la aplicación durante las pruebas.
+- `THROTTLE_DISABLED=true`: desactiva la limitación de solicitudes en las pruebas que no la verifican.
+
+Los archivos de prueba E2E cubren, entre otros, los roles y permisos sobre estudiantes (`roles-students.e2e-spec.ts`), la documentación Swagger (`swagger.e2e-spec.ts`) y la limitación de solicitudes (`throttle.e2e-spec.ts`).
 
 Ejecutar las pruebas E2E:
 
@@ -813,35 +836,19 @@ Ejecutar las pruebas E2E:
 npm run test:e2e
 ```
 
-Actualmente se encuentra implementado y ejecutado el caso **CP-01**, correspondiente a la consulta `GET /`, que verifica que la API responda correctamente con código HTTP 200 y su página de bienvenida.
-
-Se definieron 33 escenarios de prueba (CP-01 a CP-33), organizados en los siguientes grupos:
-
-| Grupo | Casos | Escenarios contemplados |
-|---|---|---|
-| Raíz | CP-01 | Respuesta principal de la API. |
-| Validación | CP-02 a CP-07 | Registro, DTOs, parámetros inválidos y límites de paginación. |
-| Login | CP-08 a CP-12 | Inicio de sesión, credenciales inválidas, token JWT e identidad autenticada. |
-| Sin token | CP-13 a CP-16 | Rechazo de operaciones protegidas sin autenticación. |
-| Roles | CP-17 a CP-19 | Permisos de student, reviewer y admin, y administración de roles. |
-| CRUD estudiantes | CP-20 a CP-25 | Creación, consulta, actualización, paginación y eliminación. |
-| Solicitudes | CP-26 a CP-31 | Creación, duplicados, propiedad, actualización y cambios de estado. |
-| Integridad | CP-32 a CP-33 | Restricciones de eliminación y permisos sobre solicitudes asociadas. |
-
-**Importante:** Los escenarios CP-02 a CP-33 están definidos como casos previstos para ampliar la cobertura E2E, pero todavía están pendientes de implementación. No deben considerarse pruebas ejecutadas ni resultados aprobados.
-
 ### 14.3. Resultados de ejecución
 
-Resultados de las ejecuciones realizadas:
+Resultados de las ejecuciones realizadas el 30/11/2026:
 
 | Indicador | Resultado |
 |---|---:|
-| Archivos de pruebas unitarias aprobados | 15 |
-| Pruebas unitarias aprobadas | 91 |
+| Archivos de pruebas unitarias aprobados | 15 de 15 |
+| Pruebas unitarias aprobadas | 93 de 93 |
 | Pruebas unitarias fallidas | 0 |
-| Archivos de pruebas E2E aprobados | 1 |
-| Pruebas E2E aprobadas | 1 (CP-01) |
+| Archivos de pruebas E2E aprobados | 5 de 5 |
+| Pruebas E2E aprobadas | 35 de 35 |
 | Pruebas E2E fallidas | 0 |
+| Compilación (`npm run build`) | Exitosa (código de salida 0) |
 
 ### 14.4. Compilación
 
@@ -851,7 +858,7 @@ La compilación del proyecto se realiza mediante TypeScript y el comando:
 npm run build
 ```
 
-El resultado de compilación debe registrarse después de ejecutar el comando y comprobar que finalice sin errores.
+La compilación finalizó sin errores (código de salida `0`).
 
 Las pruebas unitarias permiten verificar de manera aislada las reglas de negocio, mientras que las pruebas E2E comprueban la interacción HTTP con la aplicación. Ambas estrategias complementan las pruebas manuales realizadas con Thunder Client.
 
@@ -926,6 +933,8 @@ Durante el desarrollo, la documentación de la API está disponible en:
 http://localhost:5500/api/docs
 ```
 
+El contrato OpenAPI en JSON se encuentra en `http://localhost:5500/api/docs-json`. Para probar los endpoints protegidos, se pulsa **Authorize** y se pega el `accessToken` obtenido en `POST /auth/login`.
+
 El puerto efectivo depende de la configuración del entorno.
 
 ## 16. Comandos de comprobación
@@ -952,30 +961,35 @@ Evidencias/
 ├── Evidencias Entrega 1/
 ├── Evidencias Entrega 2/
 └── Evidencias Entrega 3/
+    ├── 01_Semana08_Usuarios_Autenticacion/
+    ├── 02_Semana09_JWT/
+    ├── 03_Semana10_Autorizacion_Seguridad/
+    ├── 04_Semana11_Arquitectura_Transversal/
+    └── 05_Cierre_Etapa3_Swagger_Pruebas/
 ```
 
-Las evidencias de la tercera etapa incluyen capturas relacionadas con:
+Las evidencias de la tercera etapa (68 capturas) incluyen:
 
-- Configuración de Jest para pruebas unitarias.
-- Ejecución de los 15 archivos de pruebas unitarias.
-- Resultado de las 91 pruebas unitarias aprobadas.
-- Configuración independiente de las pruebas E2E.
-- Ejecución del caso CP-01 mediante Jest y Supertest.
-- Configuración de autorización y roles.
-- Protección de rutas y propiedad de solicitudes.
-- Componentes transversales de seguridad.
+- Registro, hash bcrypt, correo único y login con mensaje genérico (semana 8).
+- JWT: `accessToken`, payload mínimo, `/auth/me`, tokens inválidos o vencidos y rutas de negocio protegidas (semana 9).
+- Roles, autorización, propiedad de solicitudes, CORS, limitación de solicitudes (`429`) y requisito HTTPS/TLS (semana 10).
+- Errores uniformes, middleware, filtro global, interceptor, estructura en capas, puerto y adaptador, y respuestas `409` (semana 11).
+- Swagger UI y contrato OpenAPI.
+- Ejecución de los 15 archivos de pruebas unitarias con las 93 pruebas aprobadas.
+- Ejecución de las 35 pruebas E2E en 5 archivos.
+- Compilación del backend sin errores.
+- Commits de los tres integrantes.
 - Migración `AddRolesAndApplicationOwner`.
-- Compilación del backend.
 
 Repositorio de evidencias de la tercera etapa:
 
 https://github.com/GabrielGL11/proyecto_asw/tree/etapa3-autorizacion-seguridad/Evidencias/Evidencias%20Entrega%203
 
-Las capturas deben corresponder a ejecuciones reales y no deben mostrar credenciales, contraseñas, secretos JWT ni tokens activos.
+Las capturas corresponden a ejecuciones reales y no muestran credenciales, contraseñas, secretos JWT ni tokens activos.
 
 ## 18. Verificaciones realizadas antes de la entrega
 
-Antes de la entrega de la tercera etapa se consideran las siguientes verificaciones:
+Verificaciones de la tercera etapa:
 
 - [x] Relaciones entre las entidades principales.
 - [x] Claves foráneas y restricciones de integridad.
@@ -988,16 +1002,18 @@ Antes de la entrega de la tercera etapa se consideran las siguientes verificacio
 - [x] Protección de rutas mediante guards.
 - [x] Validación de propiedad de solicitudes.
 - [x] Manejo uniforme de errores HTTP.
+- [x] CORS por entorno y limitación de solicitudes (`429`).
+- [x] Documentación Swagger / OpenAPI.
 - [x] Migración de pruebas automatizadas de Vitest a Jest.
 - [x] 15 archivos de pruebas unitarias aprobados.
-- [x] 91 pruebas unitarias aprobadas.
+- [x] 93 pruebas unitarias aprobadas.
 - [x] Configuración independiente para pruebas E2E.
-- [x] Caso E2E CP-01 implementado y aprobado.
-- [ ] Implementación de los escenarios E2E CP-02 a CP-33.
-- [ ] Verificación final de compilación mediante `npm run build`.
+- [x] 35 pruebas E2E aprobadas en 5 archivos.
+- [x] Verificación final de compilación mediante `npm run build`.
 - [x] Archivo `.env` excluido del repositorio.
 - [x] Tabla de endpoints contrastada con los controladores y guards.
 - [x] Documentación de instalación, configuración y ejecución actualizada.
+- [x] Evidencias de la etapa organizadas en 5 carpetas (68 capturas).
 
 ## 19. Autorización y seguridad (Etapa 3)
 
@@ -1070,6 +1086,8 @@ Los secretos (`JWT_SECRET`, credenciales de base de datos) viven solo en variabl
 | Interceptor | `src/common/interceptors/timing.interceptor.ts` | Añade el encabezado `X-Response-Time`. |
 | Pipes | `ValidationPipe` global y `ParseXxxIdPipe` | Validan DTOs e identificadores (`400`). |
 
+Todos se registran una sola vez en `src/app.setup.ts` (`configureApp`), que utilizan tanto `main.ts` como las pruebas E2E.
+
 ### Módulo en capas: Applications (actualizar solicitud)
 
 ```text
@@ -1104,13 +1122,12 @@ npm run migration:run
 - [x] Validación de propiedad de solicitudes.
 - [x] Componentes transversales implementados.
 - [x] Migración de pruebas de Vitest a Jest.
-- [x] 91 pruebas unitarias aprobadas.
+- [x] 93 pruebas unitarias aprobadas (15 archivos).
 - [x] Configuración de pruebas E2E con Jest y Supertest.
-- [x] Caso CP-01 ejecutado correctamente.
-- [ ] Implementación de los escenarios E2E CP-02 a CP-33.
-- [ ] Comprobación final de compilación.
-- [ ] Aplicación de las migraciones pendientes en la base de datos de entrega.
-- [ ] Evidencias finales de la etapa incorporadas al repositorio.
+- [x] 35 pruebas E2E aprobadas (5 archivos).
+- [x] Comprobación final de compilación (`npm run build`).
+- [x] Aplicación de la migración `AddRolesAndApplicationOwner`.
+- [ ] Evidencias finales de la etapa subidas al repositorio.
 
 ## 21. Registro de cambios
 
@@ -1125,7 +1142,7 @@ Cambios relevantes del Sistema de Gestión de Becas ULEAM, por etapa.
 - **Arquitectura:** `UpdateApplicationUseCase` con puerto `ApplicationRepository` y adaptador TypeORM.
 - **`src/app.setup.ts`:** configuración transversal compartida por `main.ts` y las pruebas E2E.
 - **Swagger / OpenAPI** (`src/swagger.setup.ts`): `/api/docs` y `/api/docs-json`, autenticación Bearer, DTOs y entidades con ejemplos, parámetros de consulta y respuestas de error (`@ApiErrorResponses`).
-- **Pruebas E2E con Jest y Supertest** (35 casos, `npm run test:e2e`) sobre la base `_test`, que se crea y se recrea con las migraciones reales en cada archivo de prueba.
+- **Pruebas E2E con Jest y Supertest** (35 casos en 5 archivos, `npm run test:e2e`) sobre la base `_test`, que se crea y se recrea con las migraciones reales en cada archivo de prueba.
 - **Migración de las pruebas de Vitest a Jest** (commit `1cbd9de`): `jest.config.mjs`, `jest-e2e.config.mjs` y `tsconfig.jest.json`.
 - Migración `AddRolesAndApplicationOwner`.
 
@@ -1139,6 +1156,7 @@ Cambios relevantes del Sistema de Gestión de Becas ULEAM, por etapa.
 - Los DTOs de actualización usan `PartialType`/`OmitType` de `@nestjs/swagger` (en lugar de `@nestjs/mapped-types`) para heredar la documentación.
 - `main.ts` delega la configuración en `configureApp` y `setupSwagger`.
 - `ThrottlerModule` admite `THROTTLE_DISABLED=true` (solo pruebas E2E).
+- README actualizado con los resultados finales: 93 pruebas unitarias, 35 pruebas E2E y compilación exitosa.
 
 ### [Etapa 2] — Modelo relacional, consultas y autenticación
 Relaciones, filtros, paginación, ordenamiento, migraciones, registro y login con JWT.
