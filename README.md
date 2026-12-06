@@ -2,7 +2,7 @@
 
 Backend desarrollado con **NestJS, TypeScript, TypeORM y PostgreSQL** para administrar los procesos de becas estudiantiles de la Universidad Laica Eloy Alfaro de Manabí (ULEAM).
 
-Proyecto académico de la asignatura **Desarrollo Backend Web con NestJS — Tercera Etapa**.
+Proyecto académico de la asignatura **Desarrollo Backend Web con NestJS — Tercera y Cuarta Etapa**.
 
 **Repositorio:** https://github.com/GabrielGL11/proyecto_asw
 
@@ -37,6 +37,8 @@ El proyecto incorpora operaciones CRUD, validación de datos, manejo de errores 
 - Implementar autorización basada en roles y propiedad de recursos.
 - Documentar la API con Swagger / OpenAPI.
 - Verificar las reglas de negocio mediante pruebas unitarias y pruebas de integración E2E.
+- Integrar la API con un cliente web (React, Vite y TypeScript) que consuma flujos reales con sesión, roles y manejo de errores.
+- Ejecutar la solución de forma reproducible con Docker y Docker Compose, validarla con integración continua y publicarla o demostrarla.
 
 ## 3. Etapas del proyecto
 
@@ -96,6 +98,17 @@ Se incorporaron las funcionalidades correspondientes a la tercera etapa:
 
 La migración de las pruebas automatizadas de Vitest a Jest se registró en el commit `1cbd9de`.
 
+### Etapa 4 — Integración web final y despliegue
+
+Se incorporaron las funcionalidades correspondientes a la cuarta etapa:
+
+- Cliente web con React, Vite y TypeScript (`client/`): React Router, cliente HTTP centralizado con Fetch API y Context API para la sesión y el rol.
+- Flujos integrados: login, sesión conservada, colección y detalle de becas, escritura según el rol y errores 400, 401, 403 y 404 comprensibles.
+- CORS por variables de entorno y Swagger con las URLs local y de producción.
+- Dockerfile de la API y del cliente, y Docker Compose con PostgreSQL, migraciones, API y cliente (un único procedimiento de inicio).
+- Integración continua con GitHub Actions (instalación, compilación y pruebas).
+- Despliegue o demostración del entorno y documentación final (sección 21).
+
 ## 4. Tecnologías utilizadas
 
 | Tecnología | Uso |
@@ -120,6 +133,14 @@ La migración de las pruebas automatizadas de Vitest a Jest se registró en el c
 | ts-jest | Transformación de archivos TypeScript para Jest |
 | Supertest | Pruebas de integración mediante peticiones HTTP |
 | Thunder Client | Pruebas manuales de la API |
+| React | Biblioteca del cliente web (Etapa 4) |
+| Vite | Servidor de desarrollo y compilación del cliente |
+| React Router | Rutas del cliente y rutas protegidas |
+| Fetch API | Comunicación del cliente con la API, mediante un cliente HTTP centralizado |
+| Context API | Sesión y rol en el cliente |
+| Docker y Docker Compose | Contenedores y ejecución reproducible |
+| nginx | Servidor del cliente compilado dentro del contenedor |
+| GitHub Actions | Integración continua |
 
 ## 5. Arquitectura del sistema
 
@@ -148,6 +169,25 @@ src/
 ```
 
 Cada módulo contiene su controller, service, DTOs y entidad.
+
+### Estructura del repositorio (Etapa 4)
+
+```text
+proyecto_asw/
+├── src/                       API NestJS
+├── test/                      Pruebas E2E
+├── client/                    Cliente web (React + Vite + TypeScript)
+│   ├── src/                   api/, auth/, components/, hooks/, pages/
+│   ├── Dockerfile
+│   └── nginx.conf
+├── scripts/                   Datos de demostración
+├── .github/workflows/ci.yml   Integración continua
+├── Dockerfile                 Imagen de la API
+├── docker-compose.yml         PostgreSQL + migraciones + API + cliente
+├── .env.example
+├── .env.docker.example
+└── Evidencias/
+```
 
 ### Responsabilidades
 
@@ -613,6 +653,9 @@ JWT_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 JWT_EXPIRES_IN=3600
 
 CORS_ORIGINS=http://localhost:5173
+
+# Opcional (Etapa 4): URL pública de la API para Swagger
+# PUBLIC_API_URL=https://tu-api.ejemplo.com
 ```
 
 `CORS_ORIGINS` admite varios orígenes separados por coma. Solo esos orígenes podrán leer respuestas desde un navegador.
@@ -949,6 +992,11 @@ El puerto efectivo depende de la configuración del entorno.
 | Ejecutar migraciones | `npm run migration:run` |
 | Revertir última migración | `npm run migration:revert` |
 | Consultar migraciones | `npx typeorm-ts-node-esm migration:show -d src/data-source.ts` |
+| Iniciar el cliente web (en `client/`) | `npm run dev` |
+| Compilar el cliente web (en `client/`) | `npm run build` |
+| Iniciar todo con Docker | `docker compose --env-file .env.docker up --build` |
+| Detener Docker y borrar los datos | `docker compose --env-file .env.docker down -v` |
+| Cargar datos de demostración | `node scripts/seed-demo.mjs --promote` |
 
 Las pruebas unitarias utilizan Jest y las pruebas E2E utilizan Jest junto con Supertest. La configuración de cada tipo de prueba se mantiene independiente.
 
@@ -986,6 +1034,8 @@ Repositorio de evidencias de la tercera etapa:
 https://github.com/GabrielGL11/proyecto_asw/tree/etapa3-autorizacion-seguridad/Evidencias/Evidencias%20Entrega%203
 
 Las capturas corresponden a ejecuciones reales y no muestran credenciales, contraseñas, secretos JWT ni tokens activos.
+
+Las evidencias de la cuarta etapa se organizan en `Evidencias/Evidencias Entrega 4/` e incluyen: el cliente web con cada flujo (login, sesión conservada tras recargar, colección, detalle, creación de solicitud y cambio de estado con confirmación), los errores 400, 401, 403 y 404, `docker compose ps` con los servicios en ejecución, el flujo de GitHub Actions en verde, la URL de despliegue y las pruebas ejecutadas desde una copia limpia. Las capturas no muestran contraseñas, secretos ni tokens activos.
 
 ## 18. Verificaciones realizadas antes de la entrega
 
@@ -1127,11 +1177,212 @@ npm run migration:run
 - [x] 35 pruebas E2E aprobadas (5 archivos).
 - [x] Comprobación final de compilación (`npm run build`).
 - [x] Aplicación de la migración `AddRolesAndApplicationOwner`.
-- [ ] Evidencias finales de la etapa subidas al repositorio.
+- [x] Evidencias finales de la etapa subidas al repositorio.
 
-## 21. Registro de cambios
+## 21. Integración web, contenedores y despliegue (Etapa 4)
+
+La cuarta etapa integra la API con un cliente web mínimo y la vuelve reproducible, verificable y publicable. El foco de evaluación sigue siendo la calidad del backend y su integración real.
+
+### 21.1. Requisitos de la etapa y dónde se cumplen
+
+| Requisito de la guía | Cumplimiento | Dónde está |
+|---|---|---|
+| 1. Continuidad y correcciones | Se conservan las etapas 1 a 3; el repositorio inicia y pasa sus pruebas desde una copia limpia | `npm ci`, `npm test`, `npm run test:e2e` |
+| 2. Cliente web acordado | React, Vite y TypeScript; React Router; Fetch API mediante un cliente HTTP centralizado; Context API para sesión y rol | `client/` |
+| 3. Flujos integrados | Login, sesión conservada, colección y detalle, escritura según el rol y errores 400/401/403/404 comprensibles | `client/src/pages/`, `client/src/auth/`, `client/src/components/ErrorBanner.tsx` |
+| 4. Contrato y CORS | CORS por `CORS_ORIGINS`; Swagger con servidor local y de producción; URLs documentadas | `src/app.setup.ts`, `src/swagger.setup.ts`, sección 21.4 |
+| 5. Contenedores | Dockerfile de la API, Dockerfile del cliente y Docker Compose con PostgreSQL, migraciones, API y cliente; un único procedimiento de inicio | `Dockerfile`, `client/Dockerfile`, `docker-compose.yml`, sección 21.6 |
+| 6. Integración continua | GitHub Actions: instala, compila y prueba | `.github/workflows/ci.yml`, sección 21.8 |
+| 7. Despliegue y entrega | API (y cliente) publicados o demostrables; variables, migraciones, pasos, arquitectura y responsabilidades documentados | secciones 21.9 y 21.11 |
+
+### 21.2. Arquitectura final
+
+```text
+Navegador ──► Cliente web (React + Vite + TS)  ──fetch + Bearer──►  API NestJS  ──TypeORM──►  PostgreSQL
+              :5173 (desarrollo) / :8080 (Docker, nginx)             :5500                      :5432
+```
+
+- **Cliente web** (`client/`): interfaz mínima que consume la API; no contiene reglas de negocio.
+- **API NestJS:** la de las etapas anteriores (JWT, roles, filtro global de errores, Swagger y limitación de solicitudes). La autorización real se decide siempre en el servidor.
+- **Contenedores:** `db` (PostgreSQL) → `migrate` (aplica las migraciones y termina) → `api` → `web` (nginx con el cliente compilado).
+- **CI:** valida la API, el cliente y la construcción de las imágenes.
+
+### 21.3. Cliente web
+
+**Tecnologías:** React 18, Vite, TypeScript, React Router y Fetch API. No se evalúa diseño visual avanzado.
+
+| Ruta | Pantalla | Acceso |
+|---|---|---|
+| `/login` | Inicio de sesión, con botón para mostrar u ocultar la contraseña | Público |
+| `/becas` | Colección paginada de becas | Público |
+| `/becas/:id` | Detalle de una beca y acceso a «Solicitar esta beca» | Público |
+| `/solicitudes` | Crear solicitud y listado con cambio de estado | Protegida (requiere sesión) |
+| `*` | Página «no encontrada» del cliente | Público |
+
+**Piezas principales**
+
+- `src/api/http.ts`: **único archivo que llama a `fetch`**. Agrega el encabezado `Authorization: Bearer`, interpreta la forma uniforme de error de la API y cierra la sesión cuando recibe un `401` con un token enviado.
+- `src/api/messages.ts`: traduce al español los mensajes de validación de la API (por ejemplo, «gpa must not be less than 0»).
+- `src/auth/AuthContext.tsx` (Context API): guarda usuario y rol, ofrece `login` y `logout` y conserva la sesión en `localStorage` para que sobreviva a una recarga.
+- `src/components/ProtectedRoute.tsx`: redirige al login a quien no tiene sesión y recuerda a dónde iba.
+- `src/components/ErrorBanner.tsx`: muestra los errores **400, 401, 403, 404** (y 409, 429 y fallos de conexión) con un título comprensible.
+- `src/pages/ApplicationsPage.tsx`: operaciones de escritura.
+  - **Crear solicitud:** cualquier usuario autenticado; el estudiante y la beca se eligen de listas.
+  - **Cambiar estado:** en dos pasos. El desplegable solo crea un borrador; el cambio se envía a la API cuando se pulsa **Confirmar cambio** (con opción **Cancelar**). La API solo lo permite a `reviewer` y `admin`; para un estudiante responde `403` y el cliente lo explica.
+
+El cliente oculta o muestra opciones solo por comodidad: **ocultar un botón no es seguridad**. Cada operación se vuelve a validar en la API mediante `RolesGuard` y la regla de propiedad.
+
+### 21.4. URLs
+
+| Entorno | Cliente | API | Swagger |
+|---|---|---|---|
+| Local (desarrollo) | http://localhost:5173 | http://localhost:5500 | http://localhost:5500/api/docs |
+| Local (Docker) | http://localhost:8080 | http://localhost:5500 | http://localhost:5500/api/docs |
+| Producción | `<URL del cliente>` | `<URL de la API>` | `<URL de la API>/api/docs` |
+
+Swagger muestra el servidor local y, si se define `PUBLIC_API_URL`, también el de producción.
+
+### 21.5. Variables de entorno (Etapa 4)
+
+Además de las variables de la sección 11:
+
+| Variable | Dónde | Descripción |
+|---|---|---|
+| `CORS_ORIGINS` | API | Orígenes del cliente permitidos, separados por coma (en Docker: `http://localhost:8080` y `http://localhost:5173`; en producción, la URL pública del cliente) |
+| `PUBLIC_API_URL` | API | Opcional. URL pública de la API; aparece como servidor «Producción» en Swagger |
+| `THROTTLE_DISABLED` | API | Solo para pruebas; debe ser `false` en cualquier otro entorno |
+| `API_PORT`, `WEB_PORT` | Docker Compose | Puertos publicados en la máquina (por defecto 5500 y 8080) |
+| `VITE_API_URL` | Cliente | URL de la API tal como la ve el **navegador**. Se fija **al compilar** el cliente |
+
+Plantillas: `.env.example` (ejecución local), `.env.docker.example` (Docker Compose) y `client/.env.example` (cliente). Los valores reales **no** se suben al repositorio (`.env` y `.env.docker` están excluidos).
+
+### 21.6. Ejecución con Docker (procedimiento único)
+
+```bash
+cp .env.docker.example .env.docker      # cambia DATABASE_PASSWORD y JWT_SECRET
+docker compose --env-file .env.docker up --build
+```
+
+- API: http://localhost:5500 · Swagger: http://localhost:5500/api/docs · Cliente: http://localhost:8080
+- Orden de arranque: PostgreSQL (con comprobación de salud) → migraciones → API → cliente.
+- Reinicio desde cero (borra los datos): `docker compose --env-file .env.docker down -v`.
+
+**Imagen de la API (`Dockerfile`, tres etapas):** compilación, dependencias de producción y ejecución. La imagen final no contiene código TypeScript ni dependencias de desarrollo y se ejecuta con el usuario `node`, sin privilegios.
+
+**Imagen del cliente (`client/Dockerfile`):** compila con Vite y sirve el resultado con nginx, con redirección a `index.html` para las rutas de React Router.
+
+### 21.7. Ejecución sin Docker
+
+```bash
+# API (PostgreSQL local y .env configurado)
+npm ci
+npm run migration:run
+npm run start:dev
+
+# Cliente (en otra terminal)
+cd client
+npm install
+npm run dev          # http://localhost:5173
+```
+
+### 21.8. Integración continua
+
+El flujo `.github/workflows/ci.yml` se ejecuta en cada `push` a `main` y en cada Pull Request:
+
+| Job | Qué hace |
+|---|---|
+| `api` | Levanta un servicio de PostgreSQL, instala (`npm ci`), compila (`npm run build`) y ejecuta las pruebas unitarias y las E2E |
+| `client` | Instala y compila el cliente (`tsc` + `vite build`) |
+| `docker` | Valida y construye las imágenes con Docker Compose (solo si los dos anteriores pasan) |
+
+Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI.
+
+### 21.9. Despliegue
+
+| Elemento | Valor |
+|---|---|
+| Plataforma | `<plataforma>` |
+| URL del cliente | `<URL>` |
+| URL de la API | `<URL>` |
+| Swagger | `<URL de la API>/api/docs` |
+| Fecha de la última verificación | `<fecha>` |
+
+Pasos generales:
+
+1. Crear la base PostgreSQL y configurar las variables de la API en la plataforma (nunca en el repositorio).
+2. Ejecutar las migraciones **antes** de arrancar la API: `node_modules/.bin/typeorm migration:run -d dist/data-source.js`.
+3. Compilar el cliente con `VITE_API_URL` apuntando a la API publicada y publicarlo.
+4. Agregar la URL pública del cliente a `CORS_ORIGINS` y reiniciar la API.
+5. Servir la API únicamente por HTTPS (ver sección 19).
+
+### 21.10. Datos de demostración
+
+`scripts/seed-demo.mjs` crea, mediante la propia API, cuentas de demostración con los tres roles, becas, un estudiante y una solicitud. El rol `admin` no puede pedirse por la API (decisión de seguridad de la Etapa 3): la cuenta se promueve en la base de datos, como se describe en la sección 19.
+
+```bash
+node scripts/seed-demo.mjs --promote
+```
+
+### 21.11. Responsabilidades del equipo
+
+El trabajo de la etapa se divide en tres partes, cada una a cargo de un integrante, que registra su avance mediante commits y Pull Requests propios.
+
+| Parte | Integrante | Responsabilidad | Estado |
+|---|---|---|---|
+| **1. Cliente web** | `<Integrante 1>` | React Router, cliente HTTP centralizado, sesión y rol, flujos y errores | Completada |
+| **2. Contenedores e integración continua** | `<Integrante 2>` | Dockerfile, Docker Compose y GitHub Actions | En progreso |
+| **3. API, despliegue y documentación** | `<Integrante 3>` | CORS, Swagger y configuración por entorno; despliegue; documento final | En progreso |
+
+### 21.12. Verificaciones de la Etapa 4
+
+**Parte 1 — Cliente web** (requisitos 2 y 3 de la guía)
+
+- [x] Cliente React + Vite + TypeScript con React Router, cliente HTTP centralizado y Context API.
+- [x] Login y sesión conservada tras recargar la página.
+- [x] Colección y detalle de becas.
+- [x] Rutas protegidas: sin sesión, `/solicitudes` redirige al login.
+- [x] Escritura según el rol: crear solicitud y cambiar estado con confirmación.
+- [x] Errores 400, 401, 403 y 404 mostrados de forma comprensible.
+- [x] Compilación del cliente sin errores (`npm run build`).
+
+**Parte 2 — Contenedores e integración continua** (requisitos 5 y 6)
+
+- [ ] `docker compose --env-file .env.docker up --build` inicia PostgreSQL, migraciones, API y cliente.
+- [ ] Imágenes de la API y del cliente construidas sin errores.
+- [ ] Flujo de GitHub Actions en verde (`api`, `client` y `docker`).
+- [ ] Repositorio verificado desde una copia limpia (`npm ci`, `npm test`, `npm run test:e2e`).
+
+**Parte 3 — API, despliegue y documentación** (requisitos 4 y 7)
+
+- [ ] CORS por entorno y Swagger con servidores local y de producción documentados.
+- [ ] API (y cliente) publicados o demostrables, con las URLs registradas en 21.9.
+- [ ] Documento Word final y evidencias de la etapa subidos.
+
+### 21.13. Límites conocidos y mejoras futuras
+
+- El JWT se guarda en `localStorage`, expuesto a ataques XSS. Mejora: cookie `HttpOnly` con protección CSRF.
+- `POST /applications` no comprueba que el estudiante elegido corresponda a la cuenta autenticada: un estudiante podría registrar una solicitud a nombre de otro. Mejora prioritaria: asociar cada usuario con su registro de estudiante y validarlo en el servidor.
+- El cliente no tiene pruebas automáticas. Mejora: pruebas de componentes con Vitest y Testing Library.
+- Detrás de un proxy, la limitación de solicitudes por IP puede contar la IP del proxy. Mejora: configurar `trust proxy`.
+- El cliente no renueva el token: al expirar, la sesión se cierra y se pide iniciar sesión de nuevo.
+
+## 22. Registro de cambios
 
 Cambios relevantes del Sistema de Gestión de Becas ULEAM, por etapa.
+
+### [Etapa 4] — Integración web final y despliegue
+
+#### Añadido
+- **Cliente web** (`client/`): React, Vite y TypeScript con React Router, cliente HTTP centralizado (`src/api/http.ts`) y Context API para sesión y rol; pantallas de login, becas (colección y detalle) y solicitudes.
+- **Cambio de estado en dos pasos** (elegir y **Confirmar cambio**), botones con un solo estilo, mostrar u ocultar contraseña y mensajes de error en español.
+- **Docker:** `Dockerfile` de la API (tres etapas), `client/Dockerfile` con nginx y `docker-compose.yml` con PostgreSQL, migraciones, API y cliente.
+- **Integración continua:** `.github/workflows/ci.yml` con los trabajos `api`, `client` y `docker`.
+- **Swagger:** servidores local y de producción (`PUBLIC_API_URL`).
+- **Datos de demostración:** `scripts/seed-demo.mjs`.
+- Plantillas `.env.docker.example` y `client/.env.example`.
+
+#### Cambiado
+- README: secciones 3, 4, 5, 11, 16, 17 y 21 actualizadas; el registro de cambios y los recursos pasan a las secciones 22 y 23.
 
 ### [Etapa 3] — Autorización, calidad y documentación
 
@@ -1164,7 +1415,7 @@ Relaciones, filtros, paginación, ordenamiento, migraciones, registro y login co
 ### [Etapa 1] — Fundamentos
 CRUD de estudiantes, becas, solicitudes, documentos y seguimiento con validación y PostgreSQL.
 
-## 22. Recursos oficiales
+## 23. Recursos oficiales
 
 - [Documentación de NestJS](https://docs.nestjs.com/)
 - [Repositorio de NestJS](https://github.com/nestjs/nest)
