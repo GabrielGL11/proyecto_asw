@@ -733,7 +733,7 @@ La ejecución de las migraciones se comprobó en una base de datos de prueba ind
 [X] 2 CreateUsersTable1791725363913
 ```
 
-La migración `AddRolesAndApplicationOwner` corresponde a los cambios de la tercera etapa y se aplica mediante `npm run migration:run`. Las pruebas E2E recrean la base `_test` aplicando las migraciones reales en cada archivo de prueba, por lo que también la verifican.
+La migración `AddRolesAndApplicationOwner` corresponde a los cambios de la tercera etapa y se aplica mediante `npm run migration:run`. Las pruebas E2E recrean la base `_test` aplicando las migraciones reales en cada archivo de prueba, por lo que también la verifican. En Docker, el servicio `migrate` aplicó las tres migraciones en una sola transacción.
 
 ## 13. Registro y autenticación JWT
 
@@ -881,7 +881,7 @@ npm run test:e2e
 
 ### 14.3. Resultados de ejecución
 
-Resultados de las ejecuciones realizadas el 30/11/2026:
+Resultados de las ejecuciones realizadas el 30/11/2026 y verificados de nuevo desde una copia limpia en la cuarta etapa:
 
 | Indicador | Resultado |
 |---|---:|
@@ -1008,12 +1008,17 @@ Las evidencias de las entregas se organizan en carpetas dentro del repositorio:
 Evidencias/
 ├── Evidencias Entrega 1/
 ├── Evidencias Entrega 2/
-└── Evidencias Entrega 3/
-    ├── 01_Semana08_Usuarios_Autenticacion/
-    ├── 02_Semana09_JWT/
-    ├── 03_Semana10_Autorizacion_Seguridad/
-    ├── 04_Semana11_Arquitectura_Transversal/
-    └── 05_Cierre_Etapa3_Swagger_Pruebas/
+├── Evidencias Entrega 3/
+│   ├── 01_Semana08_Usuarios_Autenticacion/
+│   ├── 02_Semana09_JWT/
+│   ├── 03_Semana10_Autorizacion_Seguridad/
+│   ├── 04_Semana11_Arquitectura_Transversal/
+│   └── 05_Cierre_Etapa3_Swagger_Pruebas/
+└── Evidencias Entrega 4/
+    ├── 01_Cliente_Web/
+    ├── 02_Contenedores_y_CI/
+    ├── 03_API_y_Despliegue/
+    └── 04_Equipo_y_Repositorio/
 ```
 
 Las evidencias de la tercera etapa (68 capturas) incluyen:
@@ -1035,7 +1040,11 @@ https://github.com/GabrielGL11/proyecto_asw/tree/etapa3-autorizacion-seguridad/E
 
 Las capturas corresponden a ejecuciones reales y no muestran credenciales, contraseñas, secretos JWT ni tokens activos.
 
-Las evidencias de la cuarta etapa se organizan en `Evidencias/Evidencias Entrega 4/` e incluyen: el cliente web con cada flujo (login, sesión conservada tras recargar, colección, detalle, creación de solicitud y cambio de estado con confirmación), los errores 400, 401, 403 y 404, `docker compose ps` con los servicios en ejecución, el flujo de GitHub Actions en verde, la URL de despliegue y las pruebas ejecutadas desde una copia limpia. Las capturas no muestran contraseñas, secretos ni tokens activos.
+Las evidencias de la cuarta etapa se organizan en `Evidencias/Evidencias Entrega 4/` e incluyen: el cliente web con cada flujo (login, sesión conservada tras recargar, colección, detalle, creación de solicitud y cambio de estado con confirmación), los errores 400, 401, 403 y 404, `docker compose ps` con los servicios en ejecución, el flujo de GitHub Actions en verde, la demostración local con Docker Compose y las pruebas ejecutadas desde una copia limpia. Las capturas no muestran contraseñas, secretos ni tokens activos.
+
+Repositorio de evidencias de la cuarta etapa:
+
+https://github.com/GabrielGL11/proyecto_asw/tree/main/Evidencias/Evidencias%20Entrega%204
 
 ## 18. Verificaciones realizadas antes de la entrega
 
@@ -1193,7 +1202,7 @@ La cuarta etapa integra la API con un cliente web mínimo y la vuelve reproducib
 | 4. Contrato y CORS | CORS por `CORS_ORIGINS`; Swagger con servidor local y de producción; URLs documentadas | `src/app.setup.ts`, `src/swagger.setup.ts`, sección 21.4 |
 | 5. Contenedores | Dockerfile de la API, Dockerfile del cliente y Docker Compose con PostgreSQL, migraciones, API y cliente; un único procedimiento de inicio | `Dockerfile`, `client/Dockerfile`, `docker-compose.yml`, sección 21.6 |
 | 6. Integración continua | GitHub Actions: instala, compila y prueba | `.github/workflows/ci.yml`, sección 21.8 |
-| 7. Despliegue y entrega | API (y cliente) publicados o demostrables; variables, migraciones, pasos, arquitectura y responsabilidades documentados | secciones 21.9 y 21.11 |
+| 7. Despliegue y entrega | API y cliente demostrables con Docker Compose; variables, migraciones, pasos, arquitectura y responsabilidades documentados | secciones 21.9 y 21.11 |
 
 ### 21.2. Arquitectura final
 
@@ -1238,9 +1247,9 @@ El cliente oculta o muestra opciones solo por comodidad: **ocultar un botón no 
 |---|---|---|---|
 | Local (desarrollo) | http://localhost:5173 | http://localhost:5500 | http://localhost:5500/api/docs |
 | Local (Docker) | http://localhost:8080 | http://localhost:5500 | http://localhost:5500/api/docs |
-| Producción | `<URL del cliente>` | `<URL de la API>` | `<URL de la API>/api/docs` |
+| Producción | No aplica: la entrega se presenta como demostración local con Docker Compose | No aplica | No aplica |
 
-Swagger muestra el servidor local y, si se define `PUBLIC_API_URL`, también el de producción.
+Swagger muestra el servidor local y, si se define `PUBLIC_API_URL`, también el de producción. En esta entrega no se define, por lo que solo aparece el servidor local.
 
 ### 21.5. Variables de entorno (Etapa 4)
 
@@ -1291,26 +1300,26 @@ El flujo `.github/workflows/ci.yml` se ejecuta en cada `push` a `main` y en cada
 
 | Job | Qué hace |
 |---|---|
-| `api` | Levanta un servicio de PostgreSQL, instala (`npm ci`), compila (`npm run build`) y ejecuta las pruebas unitarias y las E2E |
+| `api` | Levanta un servicio de PostgreSQL, instala (`npm ci`), compila (`npm run build`) y ejecuta las pruebas unitarias y las E2E sobre la base `becas_ci_test` |
 | `client` | Instala y compila el cliente (`tsc` + `vite build`) |
-| `docker` | Valida y construye las imágenes con Docker Compose (solo si los dos anteriores pasan) |
+| `docker` | Tras aprobar `api` y `client`, inicia Docker Compose, consulta `/scholarships`, `/api/docs-json` y `/login`, registra el estado de los servicios y los detiene |
 
-Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI.
+Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI. El CI compila y prueba, pero no despliega ni ejecuta pruebas automáticas del cliente. GitHub Actions aprobó los tres trabajos al integrar el Pull Request #4 en `main` (commit `04c3032`).
 
 ### 21.9. Despliegue
 
 | Elemento | Valor |
 |---|---|
-| Plataforma | `<plataforma>` |
-| URL del cliente | `<URL>` |
-| URL de la API | `<URL>` |
-| Swagger | `<URL de la API>/api/docs` |
-| Fecha de la última verificación | `<fecha>` |
+| Plataforma | Demostración local con Docker Compose |
+| URL del cliente | http://localhost:8080 |
+| URL de la API | http://localhost:5500 |
+| Swagger | http://localhost:5500/api/docs |
+| Fecha de la última verificación | 13/12/2026 |
 
-Pasos generales:
+Pasos generales para repetir el despliegue en una plataforma pública:
 
 1. Crear la base PostgreSQL y configurar las variables de la API en la plataforma (nunca en el repositorio).
-2. Ejecutar las migraciones **antes** de arrancar la API: `node_modules/.bin/typeorm migration:run -d dist/data-source.js`.
+2. Ejecutar las migraciones **antes** de arrancar la API: `node_modules/.bin/typeorm migration:run -d dist/data-source.js`. No se hace al iniciar la aplicación para evitar condiciones de carrera entre instancias.
 3. Compilar el cliente con `VITE_API_URL` apuntando a la API publicada y publicarlo.
 4. Agregar la URL pública del cliente a `CORS_ORIGINS` y reiniciar la API.
 5. Servir la API únicamente por HTTPS (ver sección 19).
@@ -1327,11 +1336,11 @@ node scripts/seed-demo.mjs --promote
 
 El trabajo de la etapa se divide en tres partes, cada una a cargo de un integrante, que registra su avance mediante commits y Pull Requests propios.
 
-| Parte | Integrante | Responsabilidad | Estado |
-|---|---|---|---|
-| **1. Cliente web** | `<Integrante 1>` | React Router, cliente HTTP centralizado, sesión y rol, flujos y errores | Completada |
-| **2. Contenedores e integración continua** | `<Integrante 2>` | Dockerfile, Docker Compose y GitHub Actions | En progreso |
-| **3. API, despliegue y documentación** | `<Integrante 3>` | CORS, Swagger y configuración por entorno; despliegue; documento final | En progreso |
+| Parte | Integrante | Responsabilidad | Evidencia verificable | Estado |
+|---|---|---|---|---|
+| **1. Cliente web** | Anthony Gabriel Guaman Lucio | React Router, cliente HTTP centralizado, sesión y rol, flujos y errores; documento final y evidencias | Rama `feat/cliente-web`: commits `4b5875c`, `65a0dd8`, `6e7f9f8`, `ab30d19`, `bb9e6ee` y `48ad45a`; Pull Request #3 | Completada |
+| **2. Contenedores e integración continua** | Jose Gabriel Alava Barcia | Dockerfile, Docker Compose, GitHub Actions y verificación desde una copia limpia | Rama `José`: commits `02a0055` y `32c7574`; Pull Request #4 integrado en `main` (`04c3032`) | Completada |
+| **3. API, despliegue y documentación** | Jordan Josue Solorzano Zambrano | CORS, Swagger y configuración por entorno; datos de demostración; despliegue | Rama `etapa4-api-despliegue`: commit `0f7b15d`; Pull Request #6 | Completada |
 
 ### 21.12. Verificaciones de la Etapa 4
 
@@ -1347,16 +1356,16 @@ El trabajo de la etapa se divide en tres partes, cada una a cargo de un integran
 
 **Parte 2 — Contenedores e integración continua** (requisitos 5 y 6)
 
-- [ ] `docker compose --env-file .env.docker up --build` inicia PostgreSQL, migraciones, API y cliente.
-- [ ] Imágenes de la API y del cliente construidas sin errores.
-- [ ] Flujo de GitHub Actions en verde (`api`, `client` y `docker`).
-- [ ] Repositorio verificado desde una copia limpia (`npm ci`, `npm test`, `npm run test:e2e`).
+- [x] `docker compose --env-file .env.docker up --build` inicia PostgreSQL, migraciones, API y cliente.
+- [x] Imágenes de la API y del cliente construidas sin errores.
+- [x] Flujo de GitHub Actions en verde (`api`, `client` y `docker`).
+- [x] Repositorio verificado desde una copia limpia (`npm ci`, `npm test`, `npm run test:e2e`).
 
 **Parte 3 — API, despliegue y documentación** (requisitos 4 y 7)
 
-- [ ] CORS por entorno y Swagger con servidores local y de producción documentados.
-- [ ] API (y cliente) publicados o demostrables, con las URLs registradas en 21.9.
-- [ ] Documento Word final y evidencias de la etapa subidos.
+- [x] CORS por entorno y Swagger con servidores local y de producción documentados.
+- [x] API (y cliente) publicados o demostrables, con las URLs registradas en 21.9.
+- [x] Documento Word final y evidencias de la etapa subidos.
 
 ### 21.13. Límites conocidos y mejoras futuras
 
@@ -1365,6 +1374,7 @@ El trabajo de la etapa se divide en tres partes, cada una a cargo de un integran
 - El cliente no tiene pruebas automáticas. Mejora: pruebas de componentes con Vitest y Testing Library.
 - Detrás de un proxy, la limitación de solicitudes por IP puede contar la IP del proxy. Mejora: configurar `trust proxy`.
 - El cliente no renueva el token: al expirar, la sesión se cierra y se pide iniciar sesión de nuevo.
+- `npm audit` señaló 36 vulnerabilidades en las dependencias, una de ellas crítica. Mejora: revisar y actualizar las dependencias afectadas antes de un despliegue real.
 
 ## 22. Registro de cambios
 
@@ -1380,9 +1390,10 @@ Cambios relevantes del Sistema de Gestión de Becas ULEAM, por etapa.
 - **Swagger:** servidores local y de producción (`PUBLIC_API_URL`).
 - **Datos de demostración:** `scripts/seed-demo.mjs`.
 - Plantillas `.env.docker.example` y `client/.env.example`.
+- **Evidencias de la etapa:** carpeta `Evidencias/Evidencias Entrega 4/` con cuatro subcarpetas.
 
 #### Cambiado
-- README: secciones 3, 4, 5, 11, 16, 17 y 21 actualizadas; el registro de cambios y los recursos pasan a las secciones 22 y 23.
+- README: secciones 3, 4, 5, 11, 12, 14, 16, 17 y 21 actualizadas; el registro de cambios y los recursos pasan a las secciones 22 y 23.
 
 ### [Etapa 3] — Autorización, calidad y documentación
 
