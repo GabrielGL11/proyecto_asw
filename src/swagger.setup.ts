@@ -3,13 +3,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 export const SWAGGER_PATH = 'api/docs';
 
-/**
- * Publica el contrato OpenAPI:
- *  - Swagger UI:        /api/docs
- *  - Contrato (JSON):   /api/docs-json
- */
 export function setupSwagger(app: INestApplication): void {
-  const config = new DocumentBuilder()
+  const builder = new DocumentBuilder()
     .setTitle('API Sistema de Gestión de Becas ULEAM')
     .setDescription(
       'API REST para administrar estudiantes, becas, solicitudes, documentos ' +
@@ -24,11 +19,19 @@ export function setupSwagger(app: INestApplication): void {
       description:
         'Pega el accessToken devuelto por POST /auth/login (sin la palabra Bearer).',
     })
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
+    .addServer(
+      process.env.SWAGGER_LOCAL_URL?.trim() ||
+        `http://localhost:${process.env.PORT ?? 5500}`,
+      'Local',
+    )
+    const publicUrl = process.env.PUBLIC_API_URL?.trim();
+    if (publicUrl) {
+      builder.addServer(publicUrl, 'Producción');
+    }
+  const document = SwaggerModule.createDocument(app, builder.build());
   SwaggerModule.setup(SWAGGER_PATH, app, document, {
     jsonDocumentUrl: `${SWAGGER_PATH}-json`,
     swaggerOptions: { persistAuthorization: true },
   });
 }
+  
