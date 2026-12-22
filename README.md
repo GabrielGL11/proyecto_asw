@@ -1,4 +1,4 @@
-}# Sistema de Gestión de Becas ULEAM
+# Sistema de Gestión de Becas ULEAM
 
 Backend desarrollado con **NestJS, TypeScript, TypeORM y PostgreSQL** para administrar los procesos de becas estudiantiles de la Universidad Laica Eloy Alfaro de Manabí (ULEAM).
 
@@ -1224,7 +1224,7 @@ Navegador ──► Cliente web (React + Vite + TS)  ──fetch + Bearer──�
 
 ### 21.3. Cliente web
 
-**Tecnologías:** React 18, Vite, TypeScript, React Router y Fetch API. No se evalúa diseño visual avanzado.
+**Tecnologías:** React 18, Vite, TypeScript, React Router y Fetch API. No se evalúa diseño visual avanzado. Las becas se muestran en tarjetas, las fechas y los roles aparecen en español y el diseño se ajusta a pantallas pequeñas.
 
 | Ruta | Pantalla | Acceso |
 |---|---|---|
@@ -1267,6 +1267,7 @@ Además de las variables de la sección 11:
 | `PUBLIC_API_URL` | API | Opcional. URL pública de la API; aparece como servidor «Producción» en Swagger |
 | `THROTTLE_DISABLED` | API | Solo para pruebas; debe ser `false` en cualquier otro entorno |
 | `API_PORT`, `WEB_PORT` | Docker Compose | Puertos publicados en la máquina (por defecto 5500 y 8080) |
+| `TRUST_PROXY` | API | Opcional. Cantidad de proxies delante de la API (en Render se usa `1`), para limitar solicitudes según la IP del usuario |
 | `VITE_API_URL` | Cliente | URL de la API tal como la ve el **navegador**. Se fija **al compilar** el cliente |
 
 Plantillas: `.env.example` (ejecución local), `.env.docker.example` (Docker Compose) y `client/.env.example` (cliente). Los valores reales **no** se suben al repositorio (`.env` y `.env.docker` están excluidos).
@@ -1320,7 +1321,7 @@ Los resultados se pueden verificar en la pestaña **Actions** del repositorio. E
 | URL del cliente | https://proyecto-asw.vercel.app |
 | URL de la API | https://becas-api-tb6o.onrender.com |
 | Swagger | https://becas-api-tb6o.onrender.com/api/docs |
-| Fecha de la última verificación | 21/12/2026 |
+| Fecha de la última verificación | 22/12/2026 |
 
 En el plan gratuito, la API se suspende tras 15 minutos sin uso y la primera petición tarda cerca de un minuto. La base de datos vence el 20/01/2027. En este despliegue de una sola instancia, las migraciones se ejecutan con el comando de arranque del contenedor.
 
@@ -1382,15 +1383,21 @@ El trabajo de la etapa se divide en tres partes, cada una a cargo de un integran
 - El JWT se guarda en `localStorage`, expuesto a ataques XSS. Mejora: cookie `HttpOnly` con protección CSRF.
 - `POST /applications` no comprueba que el estudiante elegido corresponda a la cuenta autenticada: un estudiante podría registrar una solicitud a nombre de otro. Mejora prioritaria: asociar cada usuario con su registro de estudiante y validarlo en el servidor.
 - El cliente no tiene pruebas automáticas. Mejora: pruebas de componentes con Vitest y Testing Library.
-- Detrás de un proxy, la limitación de solicitudes por IP puede contar la IP del proxy. Mejora: configurar `trust proxy`.
+- Detrás de un proxy, la limitación por IP depende de que `TRUST_PROXY` coincida con la cantidad real de proxies; en Render aún debe comprobarse.
+- Las consultas `GET` de estudiantes, solicitudes, documentos y seguimiento son públicas. Mejora: exigir sesión y filtrar por propietario.
 - El cliente no renueva el token: al expirar, la sesión se cierra y se pide iniciar sesión de nuevo.
-- `npm audit` señaló 36 vulnerabilidades en las dependencias, una de ellas crítica. Mejora: revisar y actualizar las dependencias afectadas antes de un despliegue real.
+- Las dependencias de producción de la API se actualizaron y `npm audit --omit=dev` no reportó vulnerabilidades el 22/12/2026. Quedan avisos en dependencias de desarrollo y del cliente, pendientes de revisión.
 
 ## 22. Registro de cambios
 
 Cambios relevantes del Sistema de Gestión de Becas ULEAM, por etapa.
 
 ### [Etapa 4] — Integración web final y despliegue
+
+#### Mejoras posteriores (22/12/2026)
+- Becas en tarjetas, fechas y roles en español y ajustes para celular.
+- Variable `TRUST_PROXY` para el despliegue detrás de un proxy.
+- Dependencias actualizadas; 93 pruebas unitarias y 35 E2E aprobadas.
 
 #### Añadido
 - **Cliente web** (`client/`): React, Vite y TypeScript con React Router, cliente HTTP centralizado (`src/api/http.ts`) y Context API para sesión y rol; pantallas de login, becas (colección y detalle) y solicitudes.

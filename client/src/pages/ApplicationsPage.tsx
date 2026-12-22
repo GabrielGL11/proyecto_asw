@@ -14,6 +14,7 @@ import type {
 } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { roleLabel } from '../format';
 import { useApi } from '../hooks/useApi';
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -222,7 +223,7 @@ export function ApplicationsPage() {
 
       <h2>Listado</h2>
       <p className="hint">
-        Tu rol: <strong>{role}</strong>. Para cambiar un estado, elige el nuevo valor y pulsa
+        Tu rol: <strong>{roleLabel(role)}</strong>. Para cambiar un estado, elige el nuevo valor y pulsa
         «Confirmar cambio». Solo el revisor o el administrador pueden hacerlo.
       </p>
       <ErrorBanner error={error} />
@@ -230,6 +231,7 @@ export function ApplicationsPage() {
       {loading && !data && <p>Cargando…</p>}
       {data && data.items.length === 0 && <p>No hay solicitudes registradas.</p>}
       {data && data.items.length > 0 && (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
@@ -304,6 +306,7 @@ export function ApplicationsPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );

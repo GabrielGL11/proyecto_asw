@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { roleLabel } from '../format';
 
 export function Layout() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -24,7 +25,7 @@ export function Layout() {
           {isAuthenticated && user ? (
             <>
               <span>
-                {user.email} · <em>{user.role}</em>
+                {user.email} · <em>{roleLabel(user.role)}</em>
               </span>
               <button type="button" className="btn btn-light btn-sm" onClick={handleLogout}>
                 Cerrar sesión

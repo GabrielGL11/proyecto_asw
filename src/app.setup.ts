@@ -16,6 +16,13 @@ import { TimingInterceptor } from './common/interceptors/timing.interceptor.js';
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService);
 
+  // Detrás de un proxy (Render), usa la IP real del usuario para limitar solicitudes.
+  // TRUST_PROXY indica cuántos proxies hay delante; sin la variable no se confía en ninguno.
+  const proxies = Number(config.get('TRUST_PROXY') ?? 0);
+  if (proxies > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', proxies);
+  }
+
   // Registro de solicitudes (sin cuerpos, encabezados ni tokens).
   const requestLogger = new RequestLoggerMiddleware();
   app.use((req: Request, res: Response, next: NextFunction) =>

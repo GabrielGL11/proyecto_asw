@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Paginated, Scholarship } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { formatDate } from '../format';
 import { useApi } from '../hooks/useApi';
 
 const PAGE_SIZE = 10;
@@ -19,34 +20,23 @@ export function ScholarshipsPage() {
       {loading && !data && <p>Cargando…</p>}
       {data && data.items.length === 0 && <p>No hay becas registradas.</p>}
       {data && data.items.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Monto</th>
-              <th>Vigencia</th>
-              <th>Activa</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((scholarship) => (
-              <tr key={scholarship.id}>
-                <td>{scholarship.name}</td>
-                <td>$ {Number(scholarship.amount).toFixed(2)}</td>
-                <td>
-                  {scholarship.startDate} → {scholarship.endDate}
-                </td>
-                <td>{scholarship.isActive ? 'Sí' : 'No'}</td>
-                <td>
-                  <Link className="btn btn-secondary btn-sm" to={`/becas/${scholarship.id}`}>
-                    Ver detalle
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="cards">
+          {data.items.map((scholarship) => (
+            <article className="card beca" key={scholarship.id}>
+              <span className={`badge ${scholarship.isActive ? 'badge-aprobada' : 'badge-pendiente'}`}>
+                {scholarship.isActive ? 'Activa' : 'Inactiva'}
+              </span>
+              <h2>{scholarship.name}</h2>
+              <p className="monto">$ {Number(scholarship.amount).toFixed(2)}</p>
+              <p className="hint">
+                {formatDate(scholarship.startDate)} – {formatDate(scholarship.endDate)}
+              </p>
+              <Link className="btn btn-secondary btn-sm" to={`/becas/${scholarship.id}`}>
+                Ver detalle
+              </Link>
+            </article>
+          ))}
+        </div>
       )}
       {data && (
         <div className="pager">

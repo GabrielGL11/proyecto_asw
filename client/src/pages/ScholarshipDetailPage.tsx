@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import type { Scholarship } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { formatDate } from '../format';
 import { useApi } from '../hooks/useApi';
 
 export function ScholarshipDetailPage() {
@@ -25,7 +26,7 @@ export function ScholarshipDetailPage() {
             <dd>$ {Number(data.amount).toFixed(2)}</dd>
             <dt>Vigencia</dt>
             <dd>
-              {data.startDate} → {data.endDate}
+              {formatDate(data.startDate)} – {formatDate(data.endDate)}
             </dd>
             <dt>Estado</dt>
             <dd>{data.isActive ? 'Activa' : 'Inactiva'}</dd>

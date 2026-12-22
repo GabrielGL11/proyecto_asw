@@ -78,3 +78,20 @@ input:focus-visible, select:focus-visible { outline: 3px solid #93c5fd; outline-
 .hint { color: #6b7280; font-size: .9rem; }
 dt { font-weight: 600; margin-top: .5rem; }
 dd { margin: 0 0 .75rem; }
+
+/* ── Tarjetas de becas ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
+.beca { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; margin: 0; }
+.beca h2 { margin: 0; font-size: 1.1rem; }
+.beca p { margin: 0; }
+.beca .btn { margin-top: auto; }
+.monto { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+
+/* ── Pantallas pequeñas ── */
+.table-wrap { overflow-x: auto; }
+@media (max-width: 640px) {
+  .topbar, .topbar nav, .session { flex-wrap: wrap; }
+  .topbar { gap: .75rem; padding: .75rem 1rem; }
+  .session span { overflow-wrap: anywhere; }
+  form.grid { grid-template-columns: 1fr; }
+}
