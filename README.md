@@ -1,10 +1,16 @@
-# Sistema de Gestión de Becas ULEAM
+}# Sistema de Gestión de Becas ULEAM
 
 Backend desarrollado con **NestJS, TypeScript, TypeORM y PostgreSQL** para administrar los procesos de becas estudiantiles de la Universidad Laica Eloy Alfaro de Manabí (ULEAM).
 
 Proyecto académico de la asignatura **Desarrollo Backend Web con NestJS — Tercera y Cuarta Etapa**.
 
 **Repositorio:** https://github.com/GabrielGL11/proyecto_asw
+
+## Proyecto publicado
+
+- Aplicación: https://proyecto-asw.vercel.app
+- API: https://becas-api-tb6o.onrender.com
+- Swagger: https://becas-api-tb6o.onrender.com/api/docs
 
 ---
 
@@ -1202,7 +1208,7 @@ La cuarta etapa integra la API con un cliente web mínimo y la vuelve reproducib
 | 4. Contrato y CORS | CORS por `CORS_ORIGINS`; Swagger con servidor local y de producción; URLs documentadas | `src/app.setup.ts`, `src/swagger.setup.ts`, sección 21.4 |
 | 5. Contenedores | Dockerfile de la API, Dockerfile del cliente y Docker Compose con PostgreSQL, migraciones, API y cliente; un único procedimiento de inicio | `Dockerfile`, `client/Dockerfile`, `docker-compose.yml`, sección 21.6 |
 | 6. Integración continua | GitHub Actions: instala, compila y prueba | `.github/workflows/ci.yml`, sección 21.8 |
-| 7. Despliegue y entrega | API y cliente demostrables con Docker Compose; variables, migraciones, pasos, arquitectura y responsabilidades documentados | secciones 21.9 y 21.11 |
+| 7. Despliegue y entrega | API en Render y cliente en Vercel; demostrables también con Docker Compose; variables, migraciones, pasos, arquitectura y responsabilidades documentados | secciones 21.9 y 21.11 |
 
 ### 21.2. Arquitectura final
 
@@ -1247,9 +1253,9 @@ El cliente oculta o muestra opciones solo por comodidad: **ocultar un botón no 
 |---|---|---|---|
 | Local (desarrollo) | http://localhost:5173 | http://localhost:5500 | http://localhost:5500/api/docs |
 | Local (Docker) | http://localhost:8080 | http://localhost:5500 | http://localhost:5500/api/docs |
-| Producción | No aplica: la entrega se presenta como demostración local con Docker Compose | No aplica | No aplica |
+| Producción | https://proyecto-asw.vercel.app | https://becas-api-tb6o.onrender.com | https://becas-api-tb6o.onrender.com/api/docs |
 
-Swagger muestra el servidor local y, si se define `PUBLIC_API_URL`, también el de producción. En esta entrega no se define, por lo que solo aparece el servidor local.
+Swagger muestra el servidor local y, si se define `PUBLIC_API_URL`, también el de producción. En Render está definida, por lo que Swagger ofrece el servidor «Producción».
 
 ### 21.5. Variables de entorno (Etapa 4)
 
@@ -1310,11 +1316,15 @@ Los resultados se pueden verificar en la pestaña **Actions** del repositorio. E
 
 | Elemento | Valor |
 |---|---|
-| Plataforma | Demostración local con Docker Compose |
-| URL del cliente | http://localhost:8080 |
-| URL de la API | http://localhost:5500 |
-| Swagger | http://localhost:5500/api/docs |
-| Fecha de la última verificación | 13/12/2026 |
+| Plataforma | Render (API y PostgreSQL) y Vercel (cliente) |
+| URL del cliente | https://proyecto-asw.vercel.app |
+| URL de la API | https://becas-api-tb6o.onrender.com |
+| Swagger | https://becas-api-tb6o.onrender.com/api/docs |
+| Fecha de la última verificación | 21/12/2026 |
+
+En el plan gratuito, la API se suspende tras 15 minutos sin uso y la primera petición tarda cerca de un minuto. La base de datos vence el 20/01/2027. En este despliegue de una sola instancia, las migraciones se ejecutan con el comando de arranque del contenedor.
+
+La ejecución local con Docker Compose (sección 21.6) sigue disponible.
 
 Pasos generales para repetir el despliegue en una plataforma pública:
 
