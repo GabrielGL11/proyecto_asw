@@ -36,7 +36,10 @@ export function ApplicationsPage() {
     '/applications?page=1&limit=20',
   );
   // Los listados de estudiantes y becas llenan los desplegables del formulario.
-  const students = useApi<Paginated<Student>>('/students?page=1&limit=50');
+  // Un estudiante solo puede solicitar a su nombre; el personal elige de la lista.
+  const own = useApi<Student>(role === 'student' ? '/students/me' : null);
+  const list = useApi<Paginated<Student>>(role === 'student' ? null : '/students?page=1&limit=50');
+  const students = role === 'student' ? { data: own.data ? { items: [own.data] } : null } : list;
   const scholarships = useApi<Paginated<Scholarship>>('/scholarships?page=1&limit=50');
 
   const [studentId, setStudentId] = useState('');
@@ -136,6 +139,7 @@ export function ApplicationsPage() {
       <div className="card">
         <h2>Nueva solicitud</h2>
         <ErrorBanner error={formError} />
+        <ErrorBanner error={own.error} />
         <form onSubmit={handleCreate} className="grid">
           <label>
             Estudiante

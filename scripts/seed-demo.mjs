@@ -127,6 +127,12 @@ async function main() {
     ['Beca de Excelencia Académica', 1500],
     ['Beca de Apoyo Socioeconómico', 1200],
   ]) {
+    // Reutiliza la beca si ya existe, para no duplicarla al repetir el script.
+    const found = await findInList('/scholarships', admin.accessToken, 'name', name);
+    if (found) {
+      scholarships.push(found);
+      continue;
+    }
     const res = await call('POST', '/scholarships', {
       token: admin.accessToken,
       body: {
@@ -164,6 +170,16 @@ async function main() {
       ? await findInList('/students', reviewer.accessToken, 'email', studentEmail)
       : must(created, [201], 'Crear estudiante');
 
+  // Vincula la cuenta de estudiante con su registro (solo admin).
+  must(
+    await call('PATCH', `/students/${studentRecord.id}/user`, {
+      token: admin.accessToken,
+      body: { userId: student.user.id },
+    }),
+    [200],
+    'Vincular estudiante',
+  );
+
   const application = await call('POST', '/applications', {
     token: student.accessToken,
     body: {
@@ -175,6 +191,36 @@ async function main() {
     },
   });
   must(application, [201, 409], 'Crear solicitud');
+
+  // Segundo estudiante sin cuenta: la cuenta demo no debe poder ver su solicitud.
+  const otherEmail = 'carlos.mera.demo@live.uleam.edu.ec';
+  const other =
+    (await findInList('/students', reviewer.accessToken, 'email', otherEmail)) ??
+    must(
+      await call('POST', '/students', {
+        token: reviewer.accessToken,
+        body: {
+          firstName: 'Carlos',
+          lastName: 'Mera',
+          nationalId: '1388888888',
+          email: otherEmail,
+          age: 22,
+          career: 'Software',
+          semester: 6,
+          isActive: true,
+        },
+      }),
+      [201],
+      'Crear segundo estudiante',
+    );
+  must(
+    await call('POST', '/applications', {
+      token: reviewer.accessToken,
+      body: { studentId: other.id, scholarshipId: scholarships[0].id, gpa: 8.4, income: 800 },
+    }),
+    [201, 409],
+    'Crear solicitud del segundo estudiante',
+  );
 
   console.log('\nDatos de demostración listos.\n');
   console.log(`Contraseña de las tres cuentas: ${PASSWORD}`);

@@ -1,3 +1,4 @@
+import { UserRole } from '../users/user-role.enum.js';
 ﻿
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -169,12 +170,24 @@ describe('ApplicationsService', () => {
 
     await service.create(
       { studentId: 1, scholarshipId: 2, gpa: 8.7, income: 1400 },
-      7,
+      { id: 7, role: UserRole.REVIEWER },
     );
 
     expect(applicationsRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ createdByUserId: 7, status: 'pendiente' }),
     );
+  });
+
+  it('should reject a student creating an application for someone else', async () => {
+    studentsRepository.findOne.mockResolvedValue({ ...studentMock, userId: 99 });
+
+    await expect(
+      service.create(
+        { studentId: 1, scholarshipId: 2, gpa: 8.7, income: 1400 },
+        { id: 7, role: UserRole.STUDENT },
+      ),
+    ).rejects.toThrow('Solo puedes crear solicitudes a tu nombre');
+    expect(applicationsRepository.save).not.toHaveBeenCalled();
   });
 
   it('should throw NotFoundException when the student does not exist', async () => {

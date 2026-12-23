@@ -1,3 +1,6 @@
+import { ownerScope } from '../auth/owner-scope.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/authenticated-user.interface.js';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -31,32 +34,41 @@ export class DocumentsController {
   @ApiErrorResponses(400, 401, 404)
   @UseGuards(JwtAuthGuard)
   @Post()
-  create(@Body() createDocumentDto: CreateDocumentDto) {
-    return this.documentsService.create(createDocumentDto);
+  create(
+    @Body() createDocumentDto: CreateDocumentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.documentsService.create(createDocumentDto, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Listar documentos con filtros, orden y paginación' })
   @ApiPaginatedResponse(Document)
   @ApiErrorResponses(400)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@Query() query: DocumentsQueryDto) {
-    return this.documentsService.findAll(query);
+  findAll(@Query() query: DocumentsQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.documentsService.findAll(query, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Documentos de una solicitud' })
   @ApiOkResponse({ type: [Document] })
   @ApiErrorResponses(400)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get('application/:applicationId')
-  findByApplication(@Param('applicationId', ParseDocumentIdPipe) applicationId: number) {
-    return this.documentsService.findByApplication(applicationId);
+  findByApplication(@Param('applicationId', ParseDocumentIdPipe) applicationId: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.documentsService.findByApplication(applicationId, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Consultar un documento' })
   @ApiOkResponse({ type: Document })
   @ApiErrorResponses(400, 404)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
-  findOne(@Param('id', ParseDocumentIdPipe) id: number) {
-    return this.documentsService.findOne(id);
+  findOne(@Param('id', ParseDocumentIdPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.documentsService.findOne(id, ownerScope(user));
   }
 
   @ApiBearerAuth()

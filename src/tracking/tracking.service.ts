@@ -29,7 +29,7 @@ import { TrackingQueryDto } from './dto/tracking-query.dto.js';
         });
         return this.trackingRepository.save(tracking);
     }
-    async findAll(query: TrackingQueryDto) {
+    async findAll(query: TrackingQueryDto, ownerId?: number) {
         const {
         search,
         applicationId,
@@ -54,7 +54,12 @@ import { TrackingQueryDto } from './dto/tracking-query.dto.js';
         const safePage = Math.max(1, Number(page) || 1);
         const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
         const qb = this.trackingRepository.createQueryBuilder('tracking');
-        if (search?.trim()) {
+        if (ownerId !== undefined) {
+        qb.innerJoin('tracking.application', 'ownApplication').innerJoin(
+          'ownApplication.student', 'owner', 'owner.userId = :ownerId', { ownerId },
+        );
+      }
+      if (search?.trim()) {
         qb.andWhere(
             `(
             tracking.status ILIKE :search
@@ -87,9 +92,9 @@ import { TrackingQueryDto } from './dto/tracking-query.dto.js';
         },
         };
     }
-    async findOne(id: number) {
+    async findOne(id: number, ownerId?: number) {
         const tracking = await this.trackingRepository.findOne({
-        where: { id },
+        where: { id, ...(ownerId !== undefined && { application: { student: { userId: ownerId } } }) },
         });
         if (!tracking) {
         throw new NotFoundException(
@@ -98,9 +103,9 @@ import { TrackingQueryDto } from './dto/tracking-query.dto.js';
         }
         return tracking;
     }
-    async findByApplication(applicationId: number) {
+    async findByApplication(applicationId: number, ownerId?: number) {
         return this.trackingRepository.find({
-        where: { applicationId },
+        where: { applicationId, ...(ownerId !== undefined && { application: { student: { userId: ownerId } } }) },
         order: { createdAt: 'DESC' },
         });
     }

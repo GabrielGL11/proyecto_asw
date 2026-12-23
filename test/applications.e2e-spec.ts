@@ -46,6 +46,13 @@ describe('API Becas ULEAM (E2E): solicitudes e integridad', () => {
       .expect(201);
     studentId = student.body.id;
 
+    // La cuenta student1 queda vinculada a este estudiante (solo admin).
+    await api()
+      .patch(`/students/${studentId}/user`)
+      .set(bearer(acc.admin.token))
+      .send({ userId: acc.student1.id })
+      .expect(200);
+
     const scholarship = await api()
       .post('/scholarships')
       .set(bearer(acc.admin.token))
@@ -68,7 +75,7 @@ describe('API Becas ULEAM (E2E): solicitudes e integridad', () => {
         .expect(201);
       await api()
         .post('/applications')
-        .set(bearer(acc.student1.token))
+        .set(bearer(acc.reviewer.token))
         .send({ ...applicationBody(), studentId: inactive.body.id })
         .expect(400);
       await api()
@@ -81,6 +88,23 @@ describe('API Becas ULEAM (E2E): solicitudes e integridad', () => {
         .set(bearer(acc.student1.token))
         .send({ ...applicationBody(), scholarshipId: 999999 })
         .expect(404);
+    });
+
+    it('las consultas exigen sesión y cada estudiante ve solo lo suyo', async () => {
+      await api().get('/applications').expect(401);
+      await api().get('/students').expect(401);
+      const other = await api().get('/applications').set(bearer(acc.student2.token)).expect(200);
+      expect(other.body.items).toHaveLength(0);
+      await api().get(`/students/${studentId}`).set(bearer(acc.student2.token)).expect(404);
+      await api().get(`/students/${studentId}`).set(bearer(acc.student1.token)).expect(200);
+    });
+
+    it('un estudiante no puede solicitar a nombre de otro → 403', async () => {
+      await api()
+        .post('/applications')
+        .set(bearer(acc.student2.token))
+        .send(applicationBody())
+        .expect(403);
     });
 
     it('CP-27 crear solicitud (queda con propietario) y repetirla → 201 y 409', async () => {

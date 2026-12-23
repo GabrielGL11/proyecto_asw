@@ -1,3 +1,6 @@
+import { ownerScope } from '../auth/owner-scope.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/authenticated-user.interface.js';
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -39,27 +42,31 @@ export class TrackingController {
     @ApiOperation({ summary: 'Listar seguimientos con filtros, orden y paginación' })
     @ApiPaginatedResponse(Tracking)
     @ApiErrorResponses(400)
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
     @Get()
-    findAll(@Query() query: TrackingQueryDto) {
-        return this.trackingService.findAll(query);
+    findAll(@Query() query: TrackingQueryDto, @CurrentUser() user: AuthenticatedUser) {
+      return this.trackingService.findAll(query, ownerScope(user));
     }
 
     @ApiOperation({ summary: 'Seguimiento de una solicitud' })
     @ApiOkResponse({ type: [Tracking] })
     @ApiErrorResponses(400)
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
     @Get('application/:applicationId')
-    findByApplication(
-        @Param('applicationId', ParseIntPipe) applicationId: number,
-    ) {
-        return this.trackingService.findByApplication(applicationId);
+    findByApplication(@Param('applicationId', ParseIntPipe) applicationId: number, @CurrentUser() user: AuthenticatedUser) {
+      return this.trackingService.findByApplication(applicationId, ownerScope(user));
     }
 
     @ApiOperation({ summary: 'Consultar un seguimiento' })
     @ApiOkResponse({ type: Tracking })
     @ApiErrorResponses(400, 404)
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
     @Get(':id')
-    findOne(@Param('id', ParseIntPipe) id: number) {
-        return this.trackingService.findOne(id);
+    findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+      return this.trackingService.findOne(id, ownerScope(user));
     }
 
     @ApiBearerAuth()

@@ -83,12 +83,12 @@ describe('API Becas ULEAM (E2E): roles y CRUD de estudiantes', () => {
         .send(studentBody(studentEmail))
         .expect(201);
       studentId = created.body.id;
-      const res = await api().get(`/students/${studentId}`).expect(200);
+      const res = await api().get(`/students/${studentId}`).set(bearer(acc.reviewer.token)).expect(200);
       expect(res.body.email).toBe(studentEmail);
     });
 
     it('CP-21 listado con paginación → 200 con items y meta', async () => {
-      const res = await api().get('/students?page=1&limit=5').expect(200);
+      const res = await api().get('/students?page=1&limit=5').set(bearer(acc.reviewer.token)).expect(200);
       expect(Array.isArray(res.body.items)).toBe(true);
       expect(res.body.items.length).toBeLessThanOrEqual(5);
       expect(res.body.meta.page).toBe(1);
@@ -133,7 +133,7 @@ describe('API Becas ULEAM (E2E): roles y CRUD de estudiantes', () => {
         .expect(201);
       const id = created.body.id;
       await api().delete(`/students/${id}`).set(bearer(acc.admin.token)).expect(200);
-      const res = await api().get(`/students/${id}`).expect(404);
+      const res = await api().get(`/students/${id}`).set(bearer(acc.reviewer.token)).expect(404);
       expectErrorFormat(res.body, 404, `/students/${id}`);
     });
   });

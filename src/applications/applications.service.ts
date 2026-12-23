@@ -1,4 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { UserRole } from '../users/user-role.enum.js';
+import { BadRequestException, ConflictException,
+  ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Application } from './entities/application.entity.js';
@@ -17,12 +19,15 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
       @InjectRepository(Scholarship)
       private readonly scholarshipsRepository: Repository<Scholarship>,
     ) {}
-    async create(dto: CreateApplicationDto, actorId?: number) {
+    async create(dto: CreateApplicationDto, actor?: { id: number; role: UserRole }) {
       const student = await this.studentsRepository.findOne({
         where: { id: dto.studentId },
       });
       if (!student) {
         throw new NotFoundException('El estudiante no existe');
+      }
+      if (actor?.role === UserRole.STUDENT && student.userId !== actor.id) {
+        throw new ForbiddenException('Solo puedes crear solicitudes a tu nombre');
       }
       if (!student.isActive) {
         throw new BadRequestException(
@@ -51,11 +56,11 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         student,
         scholarship,
         status: 'pendiente',
-        ...(actorId !== undefined ? { createdByUserId: actorId } : {}),
+        ...(actor ? { createdByUserId: actor.id } : {}),
       });
       return this.applicationsRepository.save(application);
     }
-    async findAll(query: ApplicationsQueryDto) {
+    async findAll(query: ApplicationsQueryDto, ownerId?: number) {
       const {
         search,
         studentId,
@@ -82,6 +87,9 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         .leftJoinAndSelect('application.scholarship', 'scholarship')
         .leftJoinAndSelect('application.documents', 'documents')
         .leftJoinAndSelect('application.trackings', 'trackings');
+      if (ownerId !== undefined) {
+        qb.andWhere('student.userId = :ownerId', { ownerId });
+      }
       if (search?.trim()) {
         qb.andWhere(
           `(
@@ -124,9 +132,9 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         },
       };
     }
-    async findOne(id: number) {
+    async findOne(id: number, ownerId?: number) {
       const application = await this.applicationsRepository.findOne({
-        where: { id },
+        where: { id, ...(ownerId !== undefined && { student: { userId: ownerId } }) },
         relations: {
           student: true,
           scholarship: true,
@@ -141,18 +149,23 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
       }
       return application;
     }
-    async findByStudent(studentId: number) {
+    async findByStudent(studentId: number, ownerId?: number) {
       return this.applicationsRepository.find({
-        where: { student: { id: studentId } },
+        where: {
+          student: { id: studentId, ...(ownerId !== undefined && { userId: ownerId }) },
+        },
         relations: {
           student: true,
           scholarship: true,
         },
       });
     }
-    async findByScholarship(scholarshipId: number) {
+    async findByScholarship(scholarshipId: number, ownerId?: number) {
       return this.applicationsRepository.find({
-        where: { scholarship: { id: scholarshipId } },
+        where: {
+          scholarship: { id: scholarshipId },
+          ...(ownerId !== undefined && { student: { userId: ownerId } }),
+        },
         relations: {
           student: true,
           scholarship: true,

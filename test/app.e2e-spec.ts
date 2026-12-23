@@ -69,12 +69,12 @@ describe('API Becas ULEAM (E2E): raíz, validación, login y rutas sin token', (
     });
 
     it('CP-06 consulta con limit=51 → 400', async () => {
-      const res = await api().get('/students?limit=51').expect(400);
+      const res = await api().get('/scholarships?limit=51').expect(400);
       expectErrorFormat(res.body, 400);
     });
 
     it('CP-07 consulta con sortBy=password → 400', async () => {
-      const res = await api().get('/students?sortBy=password').expect(400);
+      const res = await api().get('/scholarships?sortBy=password').expect(400);
       expectErrorFormat(res.body, 400);
     });
   });
