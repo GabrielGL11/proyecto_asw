@@ -1,3 +1,4 @@
+import { ownerScope } from '../auth/owner-scope.js';
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -42,9 +43,11 @@ export class StudentsController {
     @ApiOperation({ summary: 'Listar estudiantes con filtros, orden y paginación' })
     @ApiPaginatedResponse(Student)
     @ApiErrorResponses(400)
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
     @Get()
-    findAll(@Query() query: StudentsQueryDto) {
-        return this.studentsService.findAll(query);
+    findAll(@Query() query: StudentsQueryDto, @CurrentUser() user: AuthenticatedUser) {
+      return this.studentsService.findAll(query, ownerScope(user));
     }
 
     @ApiBearerAuth()
@@ -71,9 +74,11 @@ export class StudentsController {
     @ApiOperation({ summary: 'Consultar un estudiante' })
     @ApiOkResponse({ type: Student })
     @ApiErrorResponses(400, 404)
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
     @Get(':id')
-    findOne(@Param('id', ParseIntPipe) id: number) {
-        return this.studentsService.findOne(id);
+    findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+      return this.studentsService.findOne(id, ownerScope(user));
     }
 
     @ApiBearerAuth()

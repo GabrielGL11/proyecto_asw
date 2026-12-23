@@ -29,7 +29,7 @@ export class StudentsService {
             );
         }
     }
-    async findAll(query: StudentsQueryDto) {
+    async findAll(query: StudentsQueryDto, ownerId?: number) {
         const {
         search,
         career,
@@ -52,6 +52,9 @@ export class StudentsService {
         ? sortBy
         : 'id';
         const qb = this.studentsRepository.createQueryBuilder('student');
+        if (ownerId !== undefined) {
+            qb.andWhere('student.userId = :ownerId', { ownerId });
+        }
         if (search?.trim()) {
         qb.andWhere(
             `(
@@ -112,9 +115,9 @@ export class StudentsService {
         }
     }
 
-    async findOne(id: number) {
+    async findOne(id: number, ownerId?: number) {
         const student = await this.studentsRepository.findOne({
-        where: { id },
+        where: { id, ...(ownerId !== undefined && { userId: ownerId }) },
         });
         if (!student) {
         throw new NotFoundException(

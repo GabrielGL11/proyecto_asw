@@ -60,7 +60,7 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
       });
       return this.applicationsRepository.save(application);
     }
-    async findAll(query: ApplicationsQueryDto) {
+    async findAll(query: ApplicationsQueryDto, ownerId?: number) {
       const {
         search,
         studentId,
@@ -87,6 +87,9 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         .leftJoinAndSelect('application.scholarship', 'scholarship')
         .leftJoinAndSelect('application.documents', 'documents')
         .leftJoinAndSelect('application.trackings', 'trackings');
+      if (ownerId !== undefined) {
+        qb.andWhere('student.userId = :ownerId', { ownerId });
+      }
       if (search?.trim()) {
         qb.andWhere(
           `(
@@ -129,9 +132,9 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         },
       };
     }
-    async findOne(id: number) {
+    async findOne(id: number, ownerId?: number) {
       const application = await this.applicationsRepository.findOne({
-        where: { id },
+        where: { id, ...(ownerId !== undefined && { student: { userId: ownerId } }) },
         relations: {
           student: true,
           scholarship: true,
@@ -146,18 +149,23 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
       }
       return application;
     }
-    async findByStudent(studentId: number) {
+    async findByStudent(studentId: number, ownerId?: number) {
       return this.applicationsRepository.find({
-        where: { student: { id: studentId } },
+        where: {
+          student: { id: studentId, ...(ownerId !== undefined && { userId: ownerId }) },
+        },
         relations: {
           student: true,
           scholarship: true,
         },
       });
     }
-    async findByScholarship(scholarshipId: number) {
+    async findByScholarship(scholarshipId: number, ownerId?: number) {
       return this.applicationsRepository.find({
-        where: { scholarship: { id: scholarshipId } },
+        where: {
+          scholarship: { id: scholarshipId },
+          ...(ownerId !== undefined && { student: { userId: ownerId } }),
+        },
         relations: {
           student: true,
           scholarship: true,

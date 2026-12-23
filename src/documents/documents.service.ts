@@ -15,9 +15,12 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       @InjectRepository(Application)
       private readonly applicationsRepository: Repository<Application>,
     ) {}
-    async create(dto: CreateDocumentDto) {
+    async create(dto: CreateDocumentDto, ownerId?: number) {
       const application = await this.applicationsRepository.findOne({
-        where: { id: dto.applicationId },
+        where: {
+          id: dto.applicationId,
+          ...(ownerId !== undefined && { student: { userId: ownerId } }),
+        },
       });
       if (!application) {
         throw new NotFoundException('La solicitud no existe');
@@ -29,7 +32,7 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       });
       return this.documentsRepository.save(document);
     }
-    async findAll(query: DocumentsQueryDto) {
+    async findAll(query: DocumentsQueryDto, ownerId?: number) {
       const {
         search,
         applicationId,
@@ -56,6 +59,11 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       const qb = this.documentsRepository
         .createQueryBuilder('document')
         .leftJoinAndSelect('document.application', 'application');
+      if (ownerId !== undefined) {
+        qb.innerJoin('document.application', 'ownApplication').innerJoin(
+          'ownApplication.student', 'owner', 'owner.userId = :ownerId', { ownerId },
+        );
+      }
       if (search?.trim()) {
         qb.andWhere(
           `(
@@ -91,9 +99,9 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
         },
       };
     }
-    async findOne(id: number) {
+    async findOne(id: number, ownerId?: number) {
       const document = await this.documentsRepository.findOne({
-        where: { id },
+        where: { id, ...(ownerId !== undefined && { application: { student: { userId: ownerId } } }) },
         relations: { application: true },
       });
       if (!document) {
@@ -103,9 +111,9 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       }
       return document;
     }
-    async findByApplication(applicationId: number) {
+    async findByApplication(applicationId: number, ownerId?: number) {
       return this.documentsRepository.find({
-        where: { applicationId },
+        where: { applicationId, ...(ownerId !== undefined && { application: { student: { userId: ownerId } } }) },
         relations: { application: true },
       });
     }

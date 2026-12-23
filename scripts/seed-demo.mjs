@@ -192,6 +192,36 @@ async function main() {
   });
   must(application, [201, 409], 'Crear solicitud');
 
+  // Segundo estudiante sin cuenta: la cuenta demo no debe poder ver su solicitud.
+  const otherEmail = 'carlos.mera.demo@live.uleam.edu.ec';
+  const other =
+    (await findInList('/students', reviewer.accessToken, 'email', otherEmail)) ??
+    must(
+      await call('POST', '/students', {
+        token: reviewer.accessToken,
+        body: {
+          firstName: 'Carlos',
+          lastName: 'Mera',
+          nationalId: '1388888888',
+          email: otherEmail,
+          age: 22,
+          career: 'Software',
+          semester: 6,
+          isActive: true,
+        },
+      }),
+      [201],
+      'Crear segundo estudiante',
+    );
+  must(
+    await call('POST', '/applications', {
+      token: reviewer.accessToken,
+      body: { studentId: other.id, scholarshipId: scholarships[0].id, gpa: 8.4, income: 800 },
+    }),
+    [201, 409],
+    'Crear solicitud del segundo estudiante',
+  );
+
   console.log('\nDatos de demostración listos.\n');
   console.log(`Contraseña de las tres cuentas: ${PASSWORD}`);
   for (const [role, email] of Object.entries(ACCOUNTS)) console.log(`  ${role.padEnd(9)} ${email}`);

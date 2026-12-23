@@ -90,6 +90,15 @@ describe('API Becas ULEAM (E2E): solicitudes e integridad', () => {
         .expect(404);
     });
 
+    it('las consultas exigen sesión y cada estudiante ve solo lo suyo', async () => {
+      await api().get('/applications').expect(401);
+      await api().get('/students').expect(401);
+      const other = await api().get('/applications').set(bearer(acc.student2.token)).expect(200);
+      expect(other.body.items).toHaveLength(0);
+      await api().get(`/students/${studentId}`).set(bearer(acc.student2.token)).expect(404);
+      await api().get(`/students/${studentId}`).set(bearer(acc.student1.token)).expect(200);
+    });
+
     it('un estudiante no puede solicitar a nombre de otro → 403', async () => {
       await api()
         .post('/applications')

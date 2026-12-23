@@ -1,3 +1,4 @@
+import { ownerScope } from '../auth/owner-scope.js';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -48,33 +49,41 @@ export class ApplicationsController {
   @ApiOperation({ summary: 'Listar solicitudes con filtros, orden y paginación' })
   @ApiPaginatedResponse(Application)
   @ApiErrorResponses(400)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@Query() query: ApplicationsQueryDto) {
-    return this.applicationsService.findAll(query);
+  findAll(@Query() query: ApplicationsQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.applicationsService.findAll(query, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Solicitudes de un estudiante' })
   @ApiOkResponse({ type: [Application] })
   @ApiErrorResponses(400)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get('student/:studentId')
-  findByStudent(@Param('studentId', ParseApplicationIdPipe) studentId: number) {
-    return this.applicationsService.findByStudent(studentId);
+  findByStudent(@Param('studentId', ParseApplicationIdPipe) studentId: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.applicationsService.findByStudent(studentId, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Solicitudes de una beca' })
   @ApiOkResponse({ type: [Application] })
   @ApiErrorResponses(400)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get('scholarship/:scholarshipId')
-  findByScholarship(@Param('scholarshipId', ParseApplicationIdPipe) scholarshipId: number) {
-    return this.applicationsService.findByScholarship(scholarshipId);
+  findByScholarship(@Param('scholarshipId', ParseApplicationIdPipe) scholarshipId: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.applicationsService.findByScholarship(scholarshipId, ownerScope(user));
   }
 
   @ApiOperation({ summary: 'Consultar una solicitud' })
   @ApiOkResponse({ type: Application })
   @ApiErrorResponses(400, 404)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
-  findOne(@Param('id', ParseApplicationIdPipe) id: number) {
-    return this.applicationsService.findOne(id);
+  findOne(@Param('id', ParseApplicationIdPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.applicationsService.findOne(id, ownerScope(user));
   }
 
   // Admin, revisor o propietario (la regla de propiedad vive en el caso de uso).

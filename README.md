@@ -438,8 +438,10 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 
 | Método | Endpoint | Descripción | Acceso |
 |---|---|---|---|
-| GET | `/students` | Consultar estudiantes | Público |
-| GET | `/students/:id` | Consultar un estudiante | Público |
+| GET | `/students` | Consultar estudiantes | JWT (el estudiante ve solo lo suyo) |
+| GET | `/students/:id` | Consultar un estudiante | JWT (el estudiante ve solo lo suyo) |
+| GET | `/students/me` | Estudiante vinculado a la cuenta | JWT |
+| PATCH | `/students/:id/user` | Vincular una cuenta con un estudiante | JWT + `admin` |
 | POST | `/students` | Crear estudiante | JWT + `admin`/`reviewer` |
 | PATCH | `/students/:id` | Actualizar estudiante | JWT + `admin`/`reviewer` |
 | DELETE | `/students/:id` | Eliminar estudiante (`409` si tiene solicitudes) | JWT + `admin` |
@@ -458,10 +460,10 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 
 | Método | Endpoint | Descripción | Acceso |
 |---|---|---|---|
-| GET | `/applications` | Consultar solicitudes | Público |
-| GET | `/applications/:id` | Consultar una solicitud | Público |
-| GET | `/applications/student/:studentId` | Solicitudes de un estudiante | Público |
-| GET | `/applications/scholarship/:scholarshipId` | Solicitudes de una beca | Público |
+| GET | `/applications` | Consultar solicitudes | JWT (el estudiante ve solo lo suyo) |
+| GET | `/applications/:id` | Consultar una solicitud | JWT (el estudiante ve solo lo suyo) |
+| GET | `/applications/student/:studentId` | Solicitudes de un estudiante | JWT (el estudiante ve solo lo suyo) |
+| GET | `/applications/scholarship/:scholarshipId` | Solicitudes de una beca | JWT (el estudiante ve solo lo suyo) |
 | POST | `/applications` | Crear solicitud (el usuario queda como propietario) | JWT |
 | PATCH | `/applications/:id` | Actualizar solicitud (`403` si no es admin, revisor ni propietario) | JWT + propiedad |
 | PATCH | `/applications/:id/status` | Cambiar estado | JWT + `admin`/`reviewer` |
@@ -473,9 +475,9 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 
 | Método | Endpoint | Descripción | Acceso |
 |---|---|---|---|
-| GET | `/documents` | Consultar documentos | Público |
-| GET | `/documents/:id` | Consultar un documento | Público |
-| GET | `/documents/application/:applicationId` | Documentos de una solicitud | Público |
+| GET | `/documents` | Consultar documentos | JWT (el estudiante ve solo lo suyo) |
+| GET | `/documents/:id` | Consultar un documento | JWT (el estudiante ve solo lo suyo) |
+| GET | `/documents/application/:applicationId` | Documentos de una solicitud | JWT (el estudiante ve solo lo suyo) |
 | POST | `/documents` | Crear documento | JWT |
 | PATCH | `/documents/:id` | Actualizar documento | JWT + `admin`/`reviewer` |
 | PATCH | `/documents/:id/status` | Cambiar estado | JWT + `admin`/`reviewer` |
@@ -485,12 +487,14 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 
 | Método | Endpoint | Descripción | Acceso |
 |---|---|---|---|
-| GET | `/tracking` | Consultar seguimientos | Público |
-| GET | `/tracking/:id` | Consultar un seguimiento | Público |
-| GET | `/tracking/application/:applicationId` | Seguimiento de una solicitud | Público |
+| GET | `/tracking` | Consultar seguimientos | JWT (el estudiante ve solo lo suyo) |
+| GET | `/tracking/:id` | Consultar un seguimiento | JWT (el estudiante ve solo lo suyo) |
+| GET | `/tracking/application/:applicationId` | Seguimiento de una solicitud | JWT (el estudiante ve solo lo suyo) |
 | POST | `/tracking` | Crear seguimiento | JWT + `admin`/`reviewer` |
 | PATCH | `/tracking/:id` | Actualizar seguimiento | JWT + `admin`/`reviewer` |
 | DELETE | `/tracking/:id` | Eliminar seguimiento | JWT + `admin`/`reviewer` |
+
+**Propiedad:** el administrador vincula cada cuenta con su estudiante. Un `student` solo crea y consulta sus propios datos; `reviewer` y `admin` consultan todos.
 
 ### 8.6. Auth
 
@@ -1381,10 +1385,8 @@ El trabajo de la etapa se divide en tres partes, cada una a cargo de un integran
 ### 21.13. Límites conocidos y mejoras futuras
 
 - El JWT se guarda en `localStorage`, expuesto a ataques XSS. Mejora: cookie `HttpOnly` con protección CSRF.
-- `POST /applications` no comprueba que el estudiante elegido corresponda a la cuenta autenticada: un estudiante podría registrar una solicitud a nombre de otro. Mejora prioritaria: asociar cada usuario con su registro de estudiante y validarlo en el servidor.
 - El cliente no tiene pruebas automáticas. Mejora: pruebas de componentes con Vitest y Testing Library.
 - Detrás de un proxy, la limitación por IP depende de que `TRUST_PROXY` coincida con la cantidad real de proxies; en Render aún debe comprobarse.
-- Las consultas `GET` de estudiantes, solicitudes, documentos y seguimiento son públicas. Mejora: exigir sesión y filtrar por propietario.
 - El cliente no renueva el token: al expirar, la sesión se cierra y se pide iniciar sesión de nuevo.
 - Las dependencias de producción de la API se actualizaron y `npm audit --omit=dev` no reportó vulnerabilidades el 22/12/2026. Quedan avisos en dependencias de desarrollo y del cliente, pendientes de revisión.
 
