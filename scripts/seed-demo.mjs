@@ -17,7 +17,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const API = (process.env.API_URL ?? 'http://localhost:5500').replace(/\/$/, '');
-const PASSWORD = 'Prueba123!';
+// Para un entorno publicado, define DEMO_PASSWORD con una clave propia.
+const PASSWORD = process.env.DEMO_PASSWORD ?? 'Prueba123!';
 const ACCOUNTS = {
   admin: 'demo.admin@example.com',
   reviewer: 'demo.revisor@example.com',

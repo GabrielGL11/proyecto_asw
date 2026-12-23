@@ -53,7 +53,7 @@ jobs:
         run: npm run test:e2e
 
   client:
-    name: Cliente web (instalar y compilar)
+    name: Cliente web (instalar, probar y compilar)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -65,6 +65,8 @@ jobs:
           node-version: 24
       - name: Instalar dependencias
         run: npm ci
+      - name: Probar (Vitest)
+        run: npm test
       - name: Compilar (tsc + vite build)
         run: npm run build
 
