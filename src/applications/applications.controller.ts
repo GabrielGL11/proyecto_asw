@@ -42,7 +42,7 @@ export class ApplicationsController {
     @Body() createApplicationDto: CreateApplicationDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.applicationsService.create(createApplicationDto, user.id);
+    return this.applicationsService.create(createApplicationDto, user);
   }
 
   @ApiOperation({ summary: 'Listar solicitudes con filtros, orden y paginación' })

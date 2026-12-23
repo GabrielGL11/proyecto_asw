@@ -1,4 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { UserRole } from '../users/user-role.enum.js';
+import { BadRequestException, ConflictException,
+  ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Application } from './entities/application.entity.js';
@@ -17,12 +19,15 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
       @InjectRepository(Scholarship)
       private readonly scholarshipsRepository: Repository<Scholarship>,
     ) {}
-    async create(dto: CreateApplicationDto, actorId?: number) {
+    async create(dto: CreateApplicationDto, actor?: { id: number; role: UserRole }) {
       const student = await this.studentsRepository.findOne({
         where: { id: dto.studentId },
       });
       if (!student) {
         throw new NotFoundException('El estudiante no existe');
+      }
+      if (actor?.role === UserRole.STUDENT && student.userId !== actor.id) {
+        throw new ForbiddenException('Solo puedes crear solicitudes a tu nombre');
       }
       if (!student.isActive) {
         throw new BadRequestException(
@@ -51,7 +56,7 @@ import { ApplicationsQueryDto } from './dto/applications-query.dto.js';
         student,
         scholarship,
         status: 'pendiente',
-        ...(actorId !== undefined ? { createdByUserId: actorId } : {}),
+        ...(actor ? { createdByUserId: actor.id } : {}),
       });
       return this.applicationsRepository.save(application);
     }

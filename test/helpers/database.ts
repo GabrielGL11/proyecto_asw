@@ -3,6 +3,7 @@ import { getTestDatabaseName } from '../test-env.js';
 import { InitialSchema1791676800000 } from '../../src/migrations/1791676800000-InitialSchema.js';
 import { CreateUsersTable1791725363913 } from '../../src/migrations/1791725363913-CreateUsersTable.js';
 import { AddRolesAndApplicationOwner1792000000000 } from '../../src/migrations/1792000000000-AddRolesAndApplicationOwner.js';
+import { AddStudentUser1792100000000 } from '../../src/migrations/1792100000000-AddStudentUser.js';
 
 function connection(database: string) {
   return {
@@ -42,6 +43,7 @@ export async function prepareTestDatabase(): Promise<void> {
       InitialSchema1791676800000,
       CreateUsersTable1791725363913,
       AddRolesAndApplicationOwner1792000000000,
+      AddStudentUser1792100000000,
     ],
   });
   await testDb.initialize();

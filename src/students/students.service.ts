@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Student } from './entities/students.entity.js';
@@ -89,6 +89,29 @@ export class StudentsService {
         },
         };
     }
+    async findByUser(userId: number) {
+        const student = await this.studentsRepository.findOne({ where: { userId } });
+        if (!student) {
+            throw new NotFoundException('Tu cuenta aún no está vinculada a un estudiante');
+        }
+        return student;
+    }
+
+    async linkUser(id: number, userId: number | null) {
+        const student = await this.findOne(id);
+        student.userId = userId;
+        try {
+            return await this.studentsRepository.save(student);
+        } catch (error) {
+            const code = (error as { driverError?: { code?: string } }).driverError?.code;
+            if (code === '23503') throw new NotFoundException('El usuario no existe');
+            if (code === '23505') {
+                throw new ConflictException('Esa cuenta ya está vinculada a otro estudiante');
+            }
+            throw error;
+        }
+    }
+
     async findOne(id: number) {
         const student = await this.studentsRepository.findOne({
         where: { id },

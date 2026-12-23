@@ -17,6 +17,9 @@ import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
 import { StudentsQueryDto } from './dto/students-query.dto.js';
 import { Student } from './entities/students.entity.js';
+import { LinkStudentUserDto } from './dto/link-student-user.dto.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/authenticated-user.interface.js';
 
 @ApiTags('Estudiantes')
 @Controller('students')
@@ -42,6 +45,27 @@ export class StudentsController {
     @Get()
     findAll(@Query() query: StudentsQueryDto) {
         return this.studentsService.findAll(query);
+    }
+
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Estudiante vinculado a la cuenta autenticada' })
+    @ApiOkResponse({ type: Student })
+    @ApiErrorResponses(401, 404)
+    @UseGuards(JwtAuthGuard)
+    @Get('me')
+    findMine(@CurrentUser() user: AuthenticatedUser) {
+        return this.studentsService.findByUser(user.id);
+    }
+
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Vincular una cuenta con un estudiante (admin)' })
+    @ApiOkResponse({ type: Student })
+    @ApiErrorResponses(400, 401, 403, 404, 409)
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @Patch(':id/user')
+    linkUser(@Param('id', ParseIntPipe) id: number, @Body() dto: LinkStudentUserDto) {
+        return this.studentsService.linkUser(id, dto.userId);
     }
 
     @ApiOperation({ summary: 'Consultar un estudiante' })

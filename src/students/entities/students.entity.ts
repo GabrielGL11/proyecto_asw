@@ -41,6 +41,10 @@ import type { Application } from '../../applications/entities/application.entity
     @Column()
     isActive: boolean;
 
+    @ApiProperty({ type: Number, nullable: true, example: 3, description: 'Cuenta vinculada' })
+    @Column({ type: 'integer', nullable: true, unique: true })
+    userId: number | null;
+
     @OneToMany(
         'Application',
         'student',
