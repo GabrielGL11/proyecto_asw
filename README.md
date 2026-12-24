@@ -252,9 +252,9 @@ Verificación de contraseña con bcrypt
     ↓
 Generación de JWT
     ↓
-Cliente recibe accessToken
+Cliente recibe accessToken y la cookie HttpOnly
     ↓
-Authorization: Bearer <token>
+Cookie (navegador) o Authorization: Bearer (otros clientes)
     ↓
 JwtAuthGuard y JwtStrategy
     ↓
@@ -327,6 +327,7 @@ age
 career
 semester
 isActive
+userId (cuenta vinculada, opcional y única)
 ```
 
 El correo electrónico se encuentra configurado como único.
@@ -396,6 +397,8 @@ id
 applicationId
 name
 url
+file
+fileType
 status
 ```
 
@@ -498,7 +501,9 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 | GET | `/documents` | Consultar documentos | JWT (el estudiante ve solo lo suyo) |
 | GET | `/documents/:id` | Consultar un documento | JWT (el estudiante ve solo lo suyo) |
 | GET | `/documents/application/:applicationId` | Documentos de una solicitud | JWT (el estudiante ve solo lo suyo) |
-| POST | `/documents` | Crear documento | JWT |
+| POST | `/documents` | Crear documento con enlace (el estudiante solo en lo suyo) | JWT |
+| POST | `/documents/upload` | Crear documento con archivo PDF, PNG o JPG (máx. 2 MB) | JWT |
+| GET | `/documents/:id/file` | Descargar el archivo | JWT (el estudiante ve solo lo suyo) |
 | PATCH | `/documents/:id` | Actualizar documento | JWT + `admin`/`reviewer` |
 | PATCH | `/documents/:id/status` | Cambiar estado | JWT + `admin`/`reviewer` |
 | DELETE | `/documents/:id` | Eliminar documento | JWT + `admin`/`reviewer` |
@@ -522,6 +527,7 @@ La API utiliza métodos HTTP para consultar, crear, actualizar y eliminar recurs
 |---|---|---|---|
 | POST | `/auth/register` | Registrar usuario (siempre con rol `student`) | Público |
 | POST | `/auth/login` | Iniciar sesión (máx. 5 por minuto, luego `429`) | Público |
+| POST | `/auth/logout` | Cerrar sesión (borra la cookie) | Público |
 | GET | `/auth/me` | Identidad autenticada (`id`, `email`, `role`) | JWT |
 
 ### 8.7. Users (administración)
@@ -725,6 +731,8 @@ Entre las migraciones implementadas se encuentran:
 - `1791676800000-InitialSchema.ts`: crea el esquema inicial de estudiantes, becas, solicitudes, documentos y seguimiento.
 - `1791725363913-CreateUsersTable.ts`: crea la tabla de usuarios.
 - `AddRolesAndApplicationOwner`: incorpora los roles de usuario y la propiedad de las solicitudes.
+- `AddStudentUser`: vincula cada estudiante con una cuenta.
+- `AddDocumentFile`: guarda el archivo de cada documento.
 
 ### Comandos de migración
 
@@ -832,7 +840,7 @@ Para realizar una petición a una ruta protegida, se envía el token en el encab
 Authorization: Bearer <token_jwt>
 ```
 
-`JwtAuthGuard` y `JwtStrategy` verifican la autenticación antes de permitir el acceso.
+`JwtAuthGuard` y `JwtStrategy` verifican la autenticación antes de permitir el acceso. El navegador no usa este encabezado: envía la cookie `HttpOnly` que entrega el inicio de sesión.
 
 ### Pruebas de autenticación realizadas
 
@@ -1026,6 +1034,7 @@ El puerto efectivo depende de la configuración del entorno.
 | Compilar el cliente web (en `client/`) | `npm run build` |
 | Iniciar todo con Docker | `docker compose --env-file .env.docker up --build` |
 | Detener Docker y borrar los datos | `docker compose --env-file .env.docker down -v` |
+| Ejecutar pruebas del cliente (en `client/`) | `npm test` |
 | Cargar datos de demostración | `node scripts/seed-demo.mjs --promote` |
 
 Las pruebas unitarias utilizan Jest y las pruebas E2E utilizan Jest junto con Supertest. La configuración de cada tipo de prueba se mantiene independiente.
@@ -1146,7 +1155,7 @@ UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 
 ### CORS
 
-`app.enableCors` admite únicamente los orígenes de `CORS_ORIGINS`, los métodos `GET, POST, PATCH, DELETE` y los encabezados `Content-Type` y `Authorization`.
+`app.enableCors` admite únicamente los orígenes de `CORS_ORIGINS`, los métodos `GET, POST, PATCH, DELETE` y los encabezados `Content-Type`, `Authorization` y `X-Requested-With`, con `credentials: true` para la cookie.
 
 CORS **no** es autorización: no impide llamadas desde Postman, Thunder Client o un servidor; por eso JWT y roles se siguen exigiendo.
 
@@ -1237,7 +1246,7 @@ La cuarta etapa integra la API con un cliente web mínimo y la vuelve reproducib
 ### 21.2. Arquitectura final
 
 ```text
-Navegador ──► Cliente web (React + Vite + TS)  ──fetch + Bearer──►  API NestJS  ──TypeORM──►  PostgreSQL
+Navegador ──► Cliente web (React + Vite + TS)  ──fetch + cookie──►  API NestJS  ──TypeORM──►  PostgreSQL
               :5173 (desarrollo) / :8080 (Docker, nginx)             :5500                      :5432
 ```
 
@@ -1256,17 +1265,20 @@ Navegador ──► Cliente web (React + Vite + TS)  ──fetch + Bearer──�
 | `/becas` | Colección paginada de becas | Público |
 | `/becas/:id` | Detalle de una beca y acceso a «Solicitar esta beca» | Público |
 | `/solicitudes` | Crear solicitud y listado con cambio de estado | Protegida (requiere sesión) |
+| `/solicitudes/:id` | Documentos y seguimiento | Protegida |
+| `/registro` | Crear cuenta | Público |
+| `/cuentas` | Vincular cuentas con estudiantes | Solo administrador |
 | `*` | Página «no encontrada» del cliente | Público |
 
 **Piezas principales**
 
-- `src/api/http.ts`: **único archivo que llama a `fetch`**. Envía la cookie de sesión y el encabezado anti CSRF, interpreta la forma uniforme de error de la API y cierra la sesión cuando recibe un `401` con un token enviado.
+- `src/api/http.ts`: **único archivo que llama a `fetch`**. Envía la cookie de sesión y el encabezado anti CSRF, interpreta la forma uniforme de error de la API y cierra la sesión cuando recibe un `401` con la sesión abierta.
 - `src/api/messages.ts`: traduce al español los mensajes de validación de la API (por ejemplo, «gpa must not be less than 0»).
 - `src/auth/AuthContext.tsx` (Context API): guarda usuario y rol, ofrece `login` y `logout` y recuerda solo los datos del usuario en `localStorage`; el token vive en una cookie `HttpOnly`.
 - `src/components/ProtectedRoute.tsx`: redirige al login a quien no tiene sesión y recuerda a dónde iba.
 - `src/components/ErrorBanner.tsx`: muestra los errores **400, 401, 403, 404** (y 409, 429 y fallos de conexión) con un título comprensible.
 - `src/pages/ApplicationsPage.tsx`: operaciones de escritura.
-  - **Crear solicitud:** cualquier usuario autenticado; el estudiante y la beca se eligen de listas.
+  - **Crear solicitud:** cualquier usuario autenticado; un estudiante solo puede elegirse a sí mismo.
   - **Cambiar estado:** en dos pasos. El desplegable solo crea un borrador; el cambio se envía a la API cuando se pulsa **Confirmar cambio** (con opción **Cancelar**). La API solo lo permite a `reviewer` y `admin`; para un estudiante responde `403` y el cliente lo explica.
 
 El cliente oculta o muestra opciones solo por comodidad: **ocultar un botón no es seguridad**. Cada operación se vuelve a validar en la API mediante `RolesGuard` y la regla de propiedad.
@@ -1291,8 +1303,8 @@ Además de las variables de la sección 11:
 | `PUBLIC_API_URL` | API | Opcional. URL pública de la API; aparece como servidor «Producción» en Swagger |
 | `THROTTLE_DISABLED` | API | Solo para pruebas; debe ser `false` en cualquier otro entorno |
 | `API_PORT`, `WEB_PORT` | Docker Compose | Puertos publicados en la máquina (por defecto 5500 y 8080) |
-| `TRUST_PROXY` | API | Opcional. Cantidad de proxies delante de la API (en Render se usa `1`), para limitar solicitudes según la IP del usuario |
-| `VITE_API_URL` | Cliente | URL de la API tal como la ve el **navegador**. Se fija **al compilar** el cliente |
+| `TRUST_PROXY` | API | Opcional. Cantidad de proxies delante de la API (en Render se usa `1`; con el reenvío de Vercel puede necesitar `2`), para limitar solicitudes según la IP del usuario |
+| `VITE_API_URL` | Cliente | URL de la API tal como la ve el **navegador**. Se fija **al compilar** el cliente. En Vercel es `/api` |
 
 Plantillas: `.env.example` (ejecución local), `.env.docker.example` (Docker Compose) y `client/.env.example` (cliente). Los valores reales **no** se suben al repositorio (`.env` y `.env.docker` están excluidos).
 
@@ -1332,7 +1344,7 @@ El flujo `.github/workflows/ci.yml` se ejecuta en cada `push` a `main` y en cada
 | Job | Qué hace |
 |---|---|
 | `api` | Levanta un servicio de PostgreSQL, instala (`npm ci`), compila (`npm run build`) y ejecuta las pruebas unitarias y las E2E sobre la base `becas_ci_test` |
-| `client` | Instala y compila el cliente (`tsc` + `vite build`) |
+| `client` | Instala, prueba (Vitest) y compila el cliente |
 | `docker` | Tras aprobar `api` y `client`, inicia Docker Compose, consulta `/scholarships`, `/api/docs-json` y `/login`, registra el estado de los servicios y los detiene |
 
 Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI. El CI compila y ejecuta las pruebas de la API y del cliente (Vitest); no despliega. GitHub Actions aprobó los tres trabajos al integrar el Pull Request #4 en `main` (commit `04c3032`).
@@ -1345,7 +1357,7 @@ Los resultados se pueden verificar en la pestaña **Actions** del repositorio. E
 | URL del cliente | https://proyecto-asw.vercel.app |
 | URL de la API | https://becas-api-tb6o.onrender.com |
 | Swagger | https://becas-api-tb6o.onrender.com/api/docs |
-| Fecha de la última verificación | 22/12/2026 |
+| Fecha de la última verificación | 24/12/2026 |
 
 En el plan gratuito, la API se suspende tras 15 minutos sin uso y la primera petición tarda cerca de un minuto. La base de datos vence el 20/01/2027. En este despliegue de una sola instancia, las migraciones se ejecutan con el comando de arranque del contenedor.
 
@@ -1354,14 +1366,14 @@ La ejecución local con Docker Compose (sección 21.6) sigue disponible.
 Pasos generales para repetir el despliegue en una plataforma pública:
 
 1. Crear la base PostgreSQL y configurar las variables de la API en la plataforma (nunca en el repositorio).
-2. Ejecutar las migraciones **antes** de arrancar la API: `node_modules/.bin/typeorm migration:run -d dist/data-source.js`. No se hace al iniciar la aplicación para evitar condiciones de carrera entre instancias.
-3. Compilar el cliente con `VITE_API_URL` apuntando a la API publicada y publicarlo.
+2. Ejecutar las migraciones **antes** de arrancar la API: `node_modules/.bin/typeorm migration:run -d dist/data-source.js`. Con varias instancias conviene hacerlo en un paso aparte para evitar condiciones de carrera.
+3. Compilar el cliente con `VITE_API_URL=/api` (reenvío de `client/vercel.json`) y publicarlo.
 4. Agregar la URL pública del cliente a `CORS_ORIGINS` y reiniciar la API.
 5. Servir la API únicamente por HTTPS (ver sección 19).
 
 ### 21.10. Datos de demostración
 
-`scripts/seed-demo.mjs` crea, mediante la propia API, cuentas de demostración con los tres roles, becas, un estudiante y una solicitud. El rol `admin` no puede pedirse por la API (decisión de seguridad de la Etapa 3): la cuenta se promueve en la base de datos, como se describe en la sección 19.
+`scripts/seed-demo.mjs` crea, mediante la propia API, cuentas de demostración con los tres roles, becas, dos estudiantes (uno vinculado) y sus solicitudes. En un entorno publicado se define `DEMO_PASSWORD`. El rol `admin` no puede pedirse por la API (decisión de seguridad de la Etapa 3): la cuenta se promueve en la base de datos, como se describe en la sección 19.
 
 ```bash
 node scripts/seed-demo.mjs --promote
