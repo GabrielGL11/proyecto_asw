@@ -1,3 +1,4 @@
+import { csrfGuard } from './auth/session-cookie.js';
 import { ValidationPipe } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -39,8 +40,11 @@ export function configureApp(app: INestApplication): void {
   app.enableCors({
     origin: origins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    credentials: true,
   });
+
+  app.use(csrfGuard);
 
   app.useGlobalPipes(
     new ValidationPipe({

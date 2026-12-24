@@ -6,11 +6,12 @@
  */
 const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5500').replace(/\/$/, '');
 
-let token: string | null = null;
+// El token vive en una cookie HttpOnly: aquí solo se sabe si hay sesión.
+let sessionActive = false;
 let onUnauthorized: (() => void) | null = null;
 
-export function setAuthToken(value: string | null): void {
-  token = value;
+export function setSessionActive(value: boolean): void {
+  sessionActive = value;
 }
 
 /** El contexto de sesión registra aquí qué hacer cuando la API responde 401. */
@@ -42,18 +43,21 @@ interface RequestOptions {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Requested-With': 'becas-web',
+  };
   // Con FormData (archivos) el navegador pone el Content-Type.
   const isForm = options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-  const hadToken = token !== null;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const hadSession = sessionActive;
 
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
+      credentials: 'include',
       body: isForm
         ? (options.body as FormData)
         : options.body !== undefined
@@ -84,7 +88,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         ? [body.message]
         : [response.statusText || 'Error'];
     // Un 401 con token enviado significa sesión vencida o inválida.
-    if (response.status === 401 && hadToken) onUnauthorized?.();
+    if (response.status === 401 && hadSession) onUnauthorized?.();
     throw new ApiError(response.status, messages);
   }
   return data as T;
@@ -93,7 +97,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 /** Descarga un archivo protegido: un enlace normal no enviaría el token. */
 export async function download(path: string, filename: string): Promise<void> {
   const response = await fetch(`${BASE_URL}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: 'include',
   });
   if (!response.ok) throw new ApiError(response.status, ['No se pudo descargar el archivo.']);
   const link = document.createElement('a');
