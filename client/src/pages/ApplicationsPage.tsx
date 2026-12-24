@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, toApiError } from '../api/http';
 import type { ApiError } from '../api/http';
 import { APPLICATION_STATUSES } from '../api/types';
@@ -253,7 +253,9 @@ export function ApplicationsPage() {
               const saving = savingId === application.id;
               return (
                 <tr key={application.id}>
-                  <td>{application.id}</td>
+                  <td>
+                    <Link to={`/solicitudes/${application.id}`}>Ver #{application.id}</Link>
+                  </td>
                   <td>
                     {application.student
                       ? `${application.student.firstName} ${application.student.lastName}`

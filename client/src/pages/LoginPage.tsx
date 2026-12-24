@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { toApiError } from '../api/http';
 import type { ApiError } from '../api/http';
 import { useAuth } from '../auth/AuthContext';
@@ -54,6 +54,9 @@ export function LoginPage() {
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Ingresando…' : 'Ingresar'}
         </button>
+        <p className="hint">
+          ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>
+        </p>
       </form>
     </section>
   );

@@ -20,6 +20,7 @@ export function Layout() {
         <nav>
           <NavLink to="/becas">Becas</NavLink>
           <NavLink to="/solicitudes">Solicitudes</NavLink>
+          {user?.role === 'admin' && <NavLink to="/cuentas">Cuentas</NavLink>}
         </nav>
         <div className="session">
           {isAuthenticated && user ? (

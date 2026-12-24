@@ -1,3 +1,4 @@
+import { AddDocumentFile1792200000000 } from '../../src/migrations/1792200000000-AddDocumentFile.js';
 import { DataSource } from 'typeorm';
 import { getTestDatabaseName } from '../test-env.js';
 import { InitialSchema1791676800000 } from '../../src/migrations/1791676800000-InitialSchema.js';
@@ -44,6 +45,7 @@ export async function prepareTestDatabase(): Promise<void> {
       CreateUsersTable1791725363913,
       AddRolesAndApplicationOwner1792000000000,
       AddStudentUser1792100000000,
+      AddDocumentFile1792200000000,
     ],
   });
   await testDb.initialize();
