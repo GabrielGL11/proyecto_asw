@@ -15,7 +15,11 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       @InjectRepository(Application)
       private readonly applicationsRepository: Repository<Application>,
     ) {}
-    async create(dto: CreateDocumentDto, ownerId?: number) {
+    async create(
+      dto: CreateDocumentDto,
+      ownerId?: number,
+      attachment?: { file: Buffer; fileType: string },
+    ) {
       const application = await this.applicationsRepository.findOne({
         where: {
           id: dto.applicationId,
@@ -27,11 +31,26 @@ import { DocumentsQueryDto } from './dto/documents-query.dto.js';
       }
       const document = this.documentsRepository.create({
         ...dto,
+        ...attachment,
         application,
         status: 'pendiente',
       });
-      return this.documentsRepository.save(document);
+      const saved = await this.documentsRepository.save(document);
+      delete saved.file; // los bytes no se devuelven en el JSON
+      return saved;
     }
+    async findFile(id: number, ownerId?: number) {
+      await this.findOne(id, ownerId); // 404 si no existe o no es suyo
+      const document = await this.documentsRepository.findOne({
+        where: { id },
+        select: { id: true, file: true, fileType: true },
+      });
+      if (!document?.file || !document.fileType) {
+        throw new NotFoundException('El documento no tiene archivo');
+      }
+      return { file: document.file, fileType: document.fileType };
+    }
+
     async findAll(query: DocumentsQueryDto, ownerId?: number) {
       const {
         search,

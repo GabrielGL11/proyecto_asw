@@ -35,6 +35,12 @@ export type DocumentStatus =
     })
     status: DocumentStatus;
 
+    @Column({ type: 'bytea', nullable: true, select: false })
+    file?: Buffer;
+
+    @Column({ type: 'varchar', nullable: true })
+    fileType?: string;
+
     @ManyToOne(
       'Application',
       'documents',

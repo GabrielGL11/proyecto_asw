@@ -95,3 +95,7 @@ dd { margin: 0 0 .75rem; }
   .session span { overflow-wrap: anywhere; }
   form.grid { grid-template-columns: 1fr; }
 }
+
+/* Formularios dentro del detalle y de cuentas */
+.card form label { margin-bottom: .75rem; }
+.card li { margin-bottom: .5rem; }

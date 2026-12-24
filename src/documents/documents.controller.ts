@@ -1,9 +1,26 @@
 import { ownerScope } from '../auth/owner-scope.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface.js';
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  StreamableFile,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { detectFileType } from './file-type.js';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -29,6 +46,35 @@ export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Crear un documento subiendo un PDF o imagen (máx. 2 MB)' })
+  @ApiConsumes('multipart/form-data')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024, files: 1 } }))
+  @Post('upload')
+  upload(
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @Body() dto: CreateDocumentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const fileType = file && detectFileType(file.buffer);
+    if (!file || !fileType) {
+      throw new BadRequestException('Adjunta un archivo PDF, PNG o JPG');
+    }
+    return this.documentsService.create(dto, ownerScope(user), { file: file.buffer, fileType });
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/file')
+  async download(
+    @Param('id', ParseDocumentIdPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const { file, fileType } = await this.documentsService.findFile(id, ownerScope(user));
+    return new StreamableFile(file, { type: fileType, disposition: 'attachment' });
+  }
+
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Registrar documento de una solicitud (JWT)' })
   @ApiCreatedResponse({ type: Document })
   @ApiErrorResponses(400, 401, 404)
@@ -38,6 +84,9 @@ export class DocumentsController {
     @Body() createDocumentDto: CreateDocumentDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    if (!createDocumentDto.url) {
+      throw new BadRequestException('Agrega un enlace o sube un archivo');
+    }
     return this.documentsService.create(createDocumentDto, ownerScope(user));
   }
 
