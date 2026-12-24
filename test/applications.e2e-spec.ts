@@ -90,6 +90,21 @@ describe('API Becas ULEAM (E2E): solicitudes e integridad', () => {
         .expect(404);
     });
 
+    it('la cookie HttpOnly autentica y exige el encabezado anti CSRF', async () => {
+      const body = { email: 'cookie@example.com', password: 'Prueba123!' };
+      await api().post('/auth/register').send(body).expect(201);
+      const login = await api().post('/auth/login').send(body).expect(201);
+      const cookie = String(login.headers['set-cookie']);
+      expect(cookie).toContain('HttpOnly');
+      await api().get('/auth/me').set('Cookie', cookie).expect(200);
+      await api().post('/applications').set('Cookie', cookie).send({}).expect(403);
+      await api()
+        .post('/auth/logout')
+        .set('Cookie', cookie)
+        .set('X-Requested-With', 'becas-web')
+        .expect(204);
+    });
+
     it('las consultas exigen sesión y cada estudiante ve solo lo suyo', async () => {
       await api().get('/applications').expect(401);
       await api().get('/students').expect(401);

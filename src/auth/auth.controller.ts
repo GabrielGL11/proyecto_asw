@@ -1,3 +1,6 @@
+import { HttpCode, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { SESSION_COOKIE, cookieOptions } from './session-cookie.js';
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -46,8 +49,24 @@ export class AuthController {
   @ApiErrorResponses(400, 401, 429)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
-  login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.authService.login(loginDto);
+    res.cookie(SESSION_COOKIE, session.accessToken, {
+      ...cookieOptions(req),
+      maxAge: Number(process.env.JWT_EXPIRES_IN ?? 3600) * 1000,
+    });
+    return session;
+  }
+
+  @ApiOperation({ summary: 'Cerrar sesión (borra la cookie)' })
+  @HttpCode(204)
+  @Post('logout')
+  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.clearCookie(SESSION_COOKIE, cookieOptions(req));
   }
 
   @ApiBearerAuth()

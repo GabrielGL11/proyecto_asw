@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, setAuthToken, setUnauthorizedHandler } from '../api/http';
+import { api, setSessionActive, setUnauthorizedHandler } from '../api/http';
 import type { LoginResponse, Role, SessionUser } from '../api/types';
 
 const STORAGE_KEY = 'becas.session';
 
 interface Session {
-  token: string;
   user: SessionUser;
 }
 
@@ -32,17 +31,18 @@ function readSession(): Session | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // El token se registra en el cliente HTTP de forma síncrona: los efectos de
+  // La sesión se registra en el cliente HTTP de forma síncrona: los efectos de
   // las pantallas hijas se ejecutan antes que los del proveedor.
   const [session, setSession] = useState<Session | null>(() => {
     const stored = readSession();
-    setAuthToken(stored?.token ?? null);
+    setSessionActive(stored !== null);
     return stored;
   });
   const [notice, setNotice] = useState<string | null>(null);
 
   const logout = useCallback(() => {
-    setAuthToken(null);
+    setSessionActive(false);
+    void api.post('/auth/logout', {}).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
     setSession(null);
   }, []);
@@ -55,10 +55,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
+  // Al abrir la página, comprueba que la cookie siga siendo válida (401 = cerrar).
+  useEffect(() => {
+    if (readSession()) void api.get('/auth/me').catch(() => {});
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const data = await api.post<LoginResponse>('/auth/login', { email, password });
-    const next: Session = { token: data.accessToken, user: data.user };
-    setAuthToken(next.token);
+    const next: Session = { user: data.user };
+    setSessionActive(true);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setNotice(null);
     setSession(next);

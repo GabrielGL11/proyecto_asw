@@ -14,6 +14,26 @@ Proyecto académico de la asignatura **Desarrollo Backend Web con NestJS — Ter
 
 ---
 
+## Mejoras posteriores a la entrega
+
+| Mejora | Qué hace |
+|---|---|
+| Interfaz | Becas en tarjetas, fechas y roles en español, diseño adaptable |
+| Cuentas | Registro (`/registro`) y vinculación cuenta–estudiante por el administrador (`/cuentas`) |
+| Privacidad | Las consultas exigen sesión; el estudiante solo ve y crea lo suyo |
+| Detalle | `/solicitudes/:id` con documentos y seguimiento; guardar una nota actualiza el estado |
+| Documentos | Archivo PDF, PNG o JPG (máx. 2 MB, guardado en la base) o enlace |
+| Sesión | Cookie `HttpOnly`, cierre con `POST /auth/logout` y protección CSRF |
+| Pruebas | 94 unitarias y 38 E2E (Jest), 7 del cliente (Vitest) |
+
+Rutas nuevas: `GET /students/me`, `PATCH /students/:id/user`, `POST /documents/upload`, `GET /documents/:id/file` y `POST /auth/logout`.
+
+**Sesión.** El navegador usa la cookie (`SameSite=Lax`, `Secure` con HTTPS). Las escrituras autenticadas con cookie exigen el encabezado `X-Requested-With: becas-web`. Swagger y otros clientes pueden seguir usando `Authorization: Bearer`.
+
+**Despliegue.** En Vercel, `VITE_API_URL` es `/api` y `client/vercel.json` reenvía esas rutas a Render, para que la cookie sea del mismo sitio. Los datos de demostración usan `DEMO_PASSWORD` en entornos publicados.
+
+---
+
 ## 1. Descripción del proyecto
 
 El Sistema de Gestión de Becas ULEAM es una API REST que permite administrar la información relacionada con las becas universitarias y sus procesos asociados.
@@ -1240,9 +1260,9 @@ Navegador ──► Cliente web (React + Vite + TS)  ──fetch + Bearer──�
 
 **Piezas principales**
 
-- `src/api/http.ts`: **único archivo que llama a `fetch`**. Agrega el encabezado `Authorization: Bearer`, interpreta la forma uniforme de error de la API y cierra la sesión cuando recibe un `401` con un token enviado.
+- `src/api/http.ts`: **único archivo que llama a `fetch`**. Envía la cookie de sesión y el encabezado anti CSRF, interpreta la forma uniforme de error de la API y cierra la sesión cuando recibe un `401` con un token enviado.
 - `src/api/messages.ts`: traduce al español los mensajes de validación de la API (por ejemplo, «gpa must not be less than 0»).
-- `src/auth/AuthContext.tsx` (Context API): guarda usuario y rol, ofrece `login` y `logout` y conserva la sesión en `localStorage` para que sobreviva a una recarga.
+- `src/auth/AuthContext.tsx` (Context API): guarda usuario y rol, ofrece `login` y `logout` y recuerda solo los datos del usuario en `localStorage`; el token vive en una cookie `HttpOnly`.
 - `src/components/ProtectedRoute.tsx`: redirige al login a quien no tiene sesión y recuerda a dónde iba.
 - `src/components/ErrorBanner.tsx`: muestra los errores **400, 401, 403, 404** (y 409, 429 y fallos de conexión) con un título comprensible.
 - `src/pages/ApplicationsPage.tsx`: operaciones de escritura.
@@ -1315,7 +1335,7 @@ El flujo `.github/workflows/ci.yml` se ejecuta en cada `push` a `main` y en cada
 | `client` | Instala y compila el cliente (`tsc` + `vite build`) |
 | `docker` | Tras aprobar `api` y `client`, inicia Docker Compose, consulta `/scholarships`, `/api/docs-json` y `/login`, registra el estado de los servicios y los detiene |
 
-Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI. El CI compila y prueba, pero no despliega ni ejecuta pruebas automáticas del cliente. GitHub Actions aprobó los tres trabajos al integrar el Pull Request #4 en `main` (commit `04c3032`).
+Los resultados se pueden verificar en la pestaña **Actions** del repositorio. El `JWT_SECRET` del flujo es un valor ficticio exclusivo de CI. El CI compila y ejecuta las pruebas de la API y del cliente (Vitest); no despliega. GitHub Actions aprobó los tres trabajos al integrar el Pull Request #4 en `main` (commit `04c3032`).
 
 ### 21.9. Despliegue
 
@@ -1384,8 +1404,6 @@ El trabajo de la etapa se divide en tres partes, cada una a cargo de un integran
 
 ### 21.13. Límites conocidos y mejoras futuras
 
-- El JWT se guarda en `localStorage`, expuesto a ataques XSS. Mejora: cookie `HttpOnly` con protección CSRF.
-- El cliente no tiene pruebas automáticas. Mejora: pruebas de componentes con Vitest y Testing Library.
 - Detrás de un proxy, la limitación por IP depende de que `TRUST_PROXY` coincida con la cantidad real de proxies; en Render aún debe comprobarse.
 - El cliente no renueva el token: al expirar, la sesión se cierra y se pide iniciar sesión de nuevo.
 - Las dependencias de producción de la API se actualizaron y `npm audit --omit=dev` no reportó vulnerabilidades el 22/12/2026. Quedan avisos en dependencias de desarrollo y del cliente, pendientes de revisión.
